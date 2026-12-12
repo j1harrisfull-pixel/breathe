@@ -78,6 +78,8 @@ select option{background:#0b2630}
 #dim.on{pointer-events:auto}
 .sheet{position:fixed;inset:0;background:rgba(4,16,20,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;place-items:center;z-index:6;padding:20px}
 .sheet.on{display:grid}
+.sheet{touch-action:none;overscroll-behavior:contain}
+html.lock,html.lock body{overflow:hidden}
 .sheet>div{background:#0f3540;border:1px solid var(--line);border-radius:22px;padding:22px;width:min(100%,420px)}
 .sheet h2{margin:0 0 4px;font-size:24px;line-height:1.15}
 .sheet p{margin:0 0 14px;color:var(--soft);font-size:15px}
@@ -177,6 +179,7 @@ body:not(.run) .show-run{display:none}
   <p id="mP">A quick check so you can see what helps.</p>
   <div class="moods" id="mList"></div>
   <button class="ghost" id="mSkip" type="button">Skip</button>
+  <button class="ghost" id="mBack" type="button">Back</button>
 </div></div>
 
 <script>
@@ -355,7 +358,12 @@ let moods=[];try{moods=JSON.parse(localStorage.getItem('breathe-moods')||'[]')||
 const keepMoods=()=>{try{localStorage.setItem('breathe-moods',JSON.stringify(moods))}catch(e){}};
 const MOODS=['Very tense','Tense','Okay','Calm','Very calm'];
 let moodPhase='',moodBefore=null,lastTech=null;
+const closeMood=()=>{$('mood').classList.remove('on');document.documentElement.classList.remove('lock')};
+$('mBack').onclick=closeMood;
+$('mood').addEventListener('click',e=>{if(e.target===$('mood')&&moodPhase==='before')closeMood()});
+$('mood').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function openMood(ph){
+  document.documentElement.classList.add('lock');$('mBack').hidden=ph!=='before';
   moodPhase=ph;
   $('mT').textContent=ph==='before'?'How do you feel right now?':'And how do you feel now?';
   $('mP').textContent=ph==='before'?'A quick check so you can see what helps.':'Compare with before you started.';
@@ -363,11 +371,11 @@ function openMood(ph){
   $('mSkip').textContent=ph==='before'?'Skip and start':'Skip';
   $('mood').classList.add('on');
 }
-$('mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;$('mood').classList.remove('on');
+$('mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;closeMood();
   if(moodPhase==='before'){moodBefore=v;start()}
   else if(moodBefore&&lastTech){const x={ts:Date.now(),t:lastTech.id,name:lastTech.name,before:moodBefore,after:v};moods.push(x);keepMoods();drawWorks();
     if(db)db.doc(`data/users/${uid}/lists/moods/m${x.ts}`).set(x).catch(()=>{})}});
-$('mSkip').onclick=()=>{$('mood').classList.remove('on');if(moodPhase==='before'){moodBefore=null;start()}};
+$('mSkip').onclick=()=>{closeMood();if(moodPhase==='before'){moodBefore=null;start()}};
 function drawWorks(){
   const g={};for(const m of moods){if(!(m.before&&m.after))continue;(g[m.t]=g[m.t]||{name:m.name,sum:0,n:0});g[m.t].sum+=m.after-m.before;g[m.t].n++}
   const rows=Object.entries(g).map(([id,v])=>({name:(allT().find(t=>t.id===id)||v).name,avg:v.sum/v.n,n:v.n})).sort((a,b)=>b.avg-a.avg);
