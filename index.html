@@ -133,7 +133,7 @@ body:not(.run) .show-run{display:none}
 <div class="stage" id="stage">
   <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49"/><circle class="prg" id="arc" cx="50" cy="50" r="49" pathLength="100"/></svg>
   <div class="orb" id="orb"></div>
-  <div class="read dim" id="read"><div class="word" id="word">Ready</div><div class="count" id="count"></div></div>
+  <div class="read dim" id="read"><div class="word" id="word">Start</div><div class="count" id="count"></div></div>
 </div>
 
 <div class="show-run">
@@ -423,11 +423,11 @@ function stop(done){
   try{speechSynthesis.cancel()}catch(e){}
   try{lock&&lock.release()}catch(e){}lock=null;try{$('keep').pause()}catch(e){}
   document.body.classList.remove('run');$('arc').style.strokeDasharray='0 100';orb.style.transform=`scale(${LO})`;read.classList.add('dim');
-  if(wound&&done){$('dim').style.opacity=.94;$('dim').classList.add('on');$('dimTxt').textContent='Tap to wake';word.textContent='Ready';count.textContent='';return}
+  if(wound&&done){$('dim').style.opacity=.94;$('dim').classList.add('on');$('dimTxt').textContent='Tap to wake';word.textContent='Start';count.textContent='';return}
   $('dim').style.opacity=0;$('dim').classList.remove('on');
   if(counted&&st.mood&&moodBefore&&!wound)setTimeout(()=>openMood('after'),done?2200:300);
   if(done){chime(293.66,.045);setTimeout(()=>chime(440,.035),700);word.textContent='Well done';count.textContent=`${breaths} breaths`;say('done')}
-  else{word.textContent='Ready';count.textContent=''}
+  else{word.textContent='Start';count.textContent=''}
 }
 function tick(now){
   if(!running)return;
@@ -460,6 +460,7 @@ function tick(now){
 $('start').onclick=()=>{if(running)return;if(st.mood)openMood('before');else{moodBefore=null;start()}};
 $('dim').onclick=()=>{$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent=''};
 $('stop').onclick=()=>stop(false);
+$('stage').style.cursor='pointer';$('stage').onclick=()=>{if(!running)$('start').click()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake()});
 }
 </script>
