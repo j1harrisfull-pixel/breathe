@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b2630;--deep:#071a21;--ink:#e8f4f1;--soft:#9fc2c0;--orb:#bfe9e1;--acc:#ff9a76;--line:rgba(191,233,225,.18)}
+:root{color-scheme:dark;--bg:#0b2630;--deep:#071a21;--ink:#e8f4f1;--soft:#9fc2c0;--orb:#bfe9e1;--acc:#ff9a76;--line:rgba(191,233,225,.18);--glow:#123a46}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 80% at 50% 30%,#123a46 0%,var(--bg) 45%,var(--deep) 100%) fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 80% at 50% 30%,var(--glow) 0%,var(--bg) 45%,var(--deep) 100%) fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 h1{font-size:34px;line-height:1.05;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em}
@@ -79,7 +79,7 @@ select option{background:#0b2630}
 .sheet.on{display:grid}
 .sheet{touch-action:none;overscroll-behavior:contain}
 html.lock,html.lock body{overflow:hidden}
-.sheet>div{background:#0f3540;border:1px solid var(--line);border-radius:22px;padding:22px;width:min(100%,420px)}
+.sheet>div{background:var(--glow);border:1px solid var(--line);border-radius:22px;padding:22px;width:min(100%,420px)}
 .sheet h2{margin:0 0 4px;font-size:24px;line-height:1.15}
 .sheet p{margin:0 0 14px;color:var(--soft);font-size:15px}
 .moods{display:grid;gap:8px}
@@ -224,6 +224,13 @@ function drawChips(){
   const P={calm:['#f3fffc','#bfe9e1','#5fb5ad','#2f7f7b'],stress:['#f2fff6','#bdebcf','#5fb88a','#2e7d57'],anxiety:['#f2fbff','#bfe2f2','#5fa9c9','#2d6f8f'],
     sleep:['#f6f3ff','#d3c9f5','#8e7fd6','#54479c'],focus:['#f3f7ff','#c3d3f7','#6687d6','#34509c'],energy:['#fff7ef','#ffd3b0','#f0965c','#b3582a'],reset:['#f2fffe','#b9ecec','#4fb8bb','#26797c']};
   const c=P[t.id]||P.calm;c.forEach((v,i)=>$('stage').style.setProperty('--o'+(i+1),v));
+  /* whole screen follows the technique: glow, ground, shadow, accent */
+  const B={calm:['#123a46','#0b2630','#071a21','#ff9a76'],stress:['#143f31','#0b2a20','#061a14','#ffb27a'],anxiety:['#13354b','#0a2333','#061620','#ffa98a'],
+    sleep:['#28204d','#171333','#0d0b20','#f2b6d8'],focus:['#152b54','#0b1b38','#071124','#ffc46b'],energy:['#4a2614','#2e170c','#1c0e07','#ffd166'],reset:['#0f3c40','#082a2d','#051b1d','#ff9a76']};
+  const b=B[t.id]||B.calm,R=document.documentElement.style;
+  R.setProperty('--glow',b[0]);R.setProperty('--bg',b[1]);R.setProperty('--deep',b[2]);R.setProperty('--acc',b[3]);R.setProperty('--orb',c[1]);
+  const lc=c[1].match(/\w\w/g).map(h=>parseInt(h,16));R.setProperty('--line',`rgba(${lc},.2)`);
+  document.querySelector('meta[name=theme-color]').content=b[1];
   $('tech').innerHTML=`<b>${esc(t.tech)}</b><p>${esc(t.why)}</p>`+(t.ev?`<small>${esc(t.ev)}</small>`:'')+(t.custom?`<button class="del" type="button" id="cDel">Delete this pattern</button>`:'');
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
