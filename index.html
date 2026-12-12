@@ -210,28 +210,29 @@ body:not(.run) .show-run{display:none}
 
 <script>
 {
+const HV=[];for(let i=0;i<30;i++)HV.push(['in',1.6],['out',1.2]);HV.push(['rest',15]);
 const T=[
  {id:'calm',name:'Calm',tech:'Resonance breathing',pat:[['in',5.5],['out',5.5]],
-  why:'Slow, even breaths at about 5.5 a minute. This pace gives the biggest lift in heart rate variability, a marker of a settled nervous system.',
-  ev:'Studied in heart rate variability research (Lin and colleagues, 2014).'},
+  why:'Slow, even breaths, about 5.5 a minute, in and out through the nose. Of the paces tested, this one raised heart rate variability (a sign of a calmer nervous system) the most.',
+  ev:'Lin and colleagues, 2014, International Journal of Psychophysiology. Backed by Marchant and colleagues, 2025: 6 breaths a minute beat box and 4 7 8 breathing.'},
  {id:'stress',name:'Stress',tech:'Cyclic sighing',pat:[['in',2.5],['top',1.2],['out',6]],
-  why:'Breathe in through the nose, take a second short sip to fill right up, then a long slow sigh out. Five minutes a day lowered stress fastest in a Stanford trial.',
-  ev:'Balban and colleagues, Cell Reports Medicine, 2023.'},
- {id:'anxiety',name:'Anxiety',tech:'Long out breath',pat:[['in',4],['out',7]],
-  why:'An out breath longer than the in breath slows the heart and signals safety. Easy to do anywhere, even mid panic.',
-  ev:'Longer exhalation reliably shifts the body towards rest.'},
- {id:'sleep',name:'Sleep',tech:'4 7 8 breathing',pat:[['in',4],['hold',7],['out',8]],
-  why:'In for 4, hold for 7, out for 8. A slow, heavy rhythm to wind down in bed. Do four rounds to start; skip the hold if it feels strained.',
-  ev:'Popularised by Dr Andrew Weil; small studies show calmer heart rate.'},
+  why:'In through the nose, then a second short sip in to fill right up, then a long, slow breath out through the mouth. Five minutes a day.',
+  ev:'Balban and colleagues, 2023, Cell Reports Medicine (Stanford trial, 108 people, one month). It lifted mood the most of the four practices tested and slowed resting breathing.'},
+ {id:'anxiety',name:'Anxiety',tech:'Slow breathing',pat:[['in',4],['out',6]],
+  why:'Six breaths a minute, with a slightly longer out breath. The slow pace is what the research backs. A longer out breath feels settling, but trials found it adds little on its own.',
+  ev:'Zaccaro and colleagues, 2018 review: slow breathing reduced anxiety. Birdee and colleagues, 2023: 12 weeks cut anxiety whether or not the out breath was longer.'},
+ {id:'sleep',name:'Sleep',tech:'Slow breathing before bed',pat:[['in',4.5],['out',5.5]],
+  why:'The exact pattern from a sleep study: in for 4.5, out for 5.5, for 15 to 20 minutes in bed. Set the length to 15 or 20 minutes.',
+  ev:'Laborde and colleagues, 2019: 15 minutes each evening for 30 days improved sleep quality. Tsai and colleagues, 2015: 20 minutes before bed helped people with insomnia fall asleep faster.'},
  {id:'focus',name:'Focus',tech:'Box breathing',pat:[['in',4],['hold',4],['out',4],['rest',4]],
-  why:'Four equal sides: in, hold, out, hold. Steadies the mind before a task, a take or a hard conversation.',
-  ev:'Used by military and first responders; improved mood in the 2023 Stanford trial.'},
- {id:'energy',name:'Energy',tech:'Energising breath',pat:[['in',3],['out',1.5]],
-  why:'Fuller, faster in breaths with a quick release out. Wakes you up before training. Sit down and stop if you feel light headed.',
-  ev:'Faster breathing raises alertness; keep sessions short.'},
- {id:'reset',name:'Quick reset',len:1,tech:'Physiological sigh',pat:[['in',2],['top',1],['out',6]],
-  why:'Two or three sighs bring you back down within a minute. Use one minute when you need it right now.',
-  ev:'Same double inhale as cyclic sighing, used on demand.'}
+  why:'In, hold, out, hold, four seconds each. If 4 feels easy, make your own at 5 or 6 seconds. Never strain on the holds.',
+  ev:'Balban and colleagues, 2023: box breathing lowered anxiety and lifted mood. Honest note: no trial has tested it for focus directly.'},
+ {id:'energy',name:'Energy',len:5,lab:'30 + hold',tech:'Cyclic hyperventilation',pat:HV,
+  why:'30 deep breaths in through the nose, letting each one fall out. Then breathe out fully and hold empty for 15 seconds. Three rounds. Sit or lie down. Never in water, while driving or standing. Skip it if pregnant, or if you have epilepsy or heart problems.',
+  ev:'Balban and colleagues, 2023: this lifted mood, including feeling alert and active, though less than cyclic sighing.'},
+ {id:'reset',name:'Quick reset',len:1,tech:'Cyclic sighing, one minute',pat:[['in',2],['top',1],['out',6]],
+  why:'The Stress pattern, shortened for when you only have a minute.',
+  ev:'Honest note: the five minute daily version is what was tested (Balban, 2023). A one minute version has not been studied on its own.'}
 ];
 const WORD={in:'In',top:'In again',hold:'Hold',rest:'Hold',out:'Out'};
 const $=id=>document.getElementById(id);
@@ -250,7 +251,7 @@ let undo=null,undoT=0;
 let cards=[],scT=0;
 function drawChips(){
   const L=allT();cards=L.map(t=>t.id).concat('new');
-  $('chips').innerHTML=L.map(t=>`<article class="card" data-id="${esc(t.id)}" aria-label="${esc(t.name)}"><h2>${esc(t.name)}<small>${t.len?'1 min':esc(times(t.pat))}</small></h2><b>${esc(t.tech)}</b><p>${esc(t.why)}</p>${t.ev?`<div class="ev">${esc(t.ev)}</div>`:''}</article>`).join('')
+  $('chips').innerHTML=L.map(t=>`<article class="card" data-id="${esc(t.id)}" aria-label="${esc(t.name)}"><h2>${esc(t.name)}<small>${t.lab?esc(t.lab):t.len?'1 min':esc(times(t.pat))}</small></h2><b>${esc(t.tech)}</b><p>${esc(t.why)}</p>${t.ev?`<div class="ev">${esc(t.ev)}</div>`:''}</article>`).join('')
     +`<article class="card" data-id="new" aria-label="Custom"><h2>Your own<small>+</small></h2><p>Set your own in, hold and out times and save it here.</p><button class="mk" type="button" id="cMake">Make a pattern</button></article>`;
   $('dots').innerHTML=cards.map((id,i)=>`<button type="button" data-i="${i}" aria-label="${id==='new'?'Custom':esc(allT()[i].name)}"><i></i></button>`).join('');
   goTo(Math.max(0,cards.indexOf(st.t)),false);theme();
@@ -526,14 +527,14 @@ function tick(now){
   const s=scaleFor(k,p,k==='out'?peak:(prevK==='top'?TOP:HI));
   orb.style.transform=`scale(${s})`;
   if(needWord){needWord=false;word.textContent=WORD[k]}
-  const phaseId=Math.floor(el/cycle)*10+i;
+  const phaseId=Math.floor(el/cycle)*1000+i;
   if(phaseId!==lastPhase){
-    lastPhase=phaseId;word.textContent=WORD[k];if(fade>.15)chime(PITCH[k],.035*fade);if(fade>.5)say(k);
+    lastPhase=phaseId;word.textContent=WORD[k];const loud=!t.lab||i===0||k==='rest';if(fade>.15&&loud)chime(PITCH[k],.035*fade);if(fade>.5&&loud)say(k);
     if(k==='in')breaths++;
     if(fade>.3&&k!=='hold'&&k!=='rest'){const rp=document.createElement('div');rp.className='rip';rp.style.setProperty('--s',s.toFixed(2));$('stage').appendChild(rp);setTimeout(()=>rp.remove(),2700)}
     if(st.vib&&canVib){try{navigator.vibrate(k==='in'||k==='top'?[60,80,60]:k==='out'?[200]:[30])}catch(e){}}
   }
-  count.textContent=Math.ceil(d-(c-acc));
+  count.textContent=t.lab&&k!=='rest'?`${Math.floor(i/2)+1} of 30`:Math.ceil(d-(c-acc));
   if(ac){const f=200+(s-LO)/(TOP-LO)*900;noiseF.frequency.setTargetAtTime(f,ac.currentTime,.15);padF.frequency.setTargetAtTime(300+(s-LO)*900,ac.currentTime,.2)}
   const left=Math.ceil(total-el),m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
   $('status').textContent=`${m}:${sec} left`;
