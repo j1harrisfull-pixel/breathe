@@ -464,6 +464,8 @@ $('stage').style.cursor='pointer';$('stage').onclick=()=>{if(!running)$('start')
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake()});
 }
 </script>
-<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script>if("serviceWorker" in navigator){const n=navigator.serviceWorker;let had=!!n.controller,done=false;
+n.addEventListener("controllerchange",()=>{if(had&&!done&&!document.body.classList.contains("run")){done=true;location.reload()}had=true});
+addEventListener("load",()=>n.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update()})}).catch(()=>{}))}</script>
 </body>
 </html>
