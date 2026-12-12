@@ -38,7 +38,24 @@ h1{font-size:34px;line-height:1.05;margin:6px 0 4px;font-weight:800;letter-spaci
 .tech p{margin:2px 0 0;color:var(--soft);font-size:15px}
 .tech small{display:block;color:var(--soft);opacity:.8;font-size:13px;margin-top:4px}
 .stage{flex:1;display:grid;place-items:center;position:relative;min-height:340px;margin:8px 0}
-.ring{position:absolute;width:min(78vw,330px);aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--line)}
+.ring{position:absolute;width:min(78vw,330px);aspect-ratio:1;transform:rotate(-90deg);overflow:visible}
+.ring circle{fill:none;stroke:var(--line);stroke-width:.5;stroke-dasharray:2 2}
+.ring .prg{stroke:var(--acc);stroke-width:1.3;stroke-linecap:round;stroke-dasharray:0 100}
+.orb,.rip{filter:hue-rotate(var(--hue,0deg));transition:filter .8s}
+.rip{position:absolute;width:min(78vw,330px);aspect-ratio:1;border-radius:50%;border:1.5px solid var(--orb);opacity:0;pointer-events:none;animation:rip 2.6s ease-out forwards}
+@keyframes rip{from{transform:scale(var(--s));opacity:.45}to{transform:scale(calc(var(--s) + .3));opacity:0}}
+@keyframes idle{0%,100%{transform:scale(.45)}50%{transform:scale(.5)}}
+body:not(.run) .orb{animation:idle 7s ease-in-out infinite}
+body.run .stage{min-height:62vh}
+body.run .bar{display:none}
+.week{display:flex;justify-content:space-between;margin:12px 6px 2px}
+.week span{display:grid;justify-items:center;gap:5px;font-size:12px;color:var(--soft)}
+.week i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line)}
+.week .on i{background:var(--orb);border-color:var(--orb)}
+.week .now{color:var(--ink);font-weight:700}
+body{-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+input{-webkit-user-select:text;user-select:text}
+@media(prefers-reduced-motion:reduce){.rip{display:none}body:not(.run) .orb{animation:none}}
 .orb{width:min(78vw,330px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f3fffc 0%,var(--orb) 38%,#5fb5ad 75%,#2f7f7b 100%);box-shadow:0 0 60px 10px rgba(191,233,225,.25),0 0 140px 40px rgba(95,181,173,.15);transform:scale(.45);will-change:transform}
 .read{position:absolute;text-align:center;pointer-events:none;color:#0b2630}
 .word{font-size:30px;font-weight:800;line-height:1.05}
@@ -100,6 +117,7 @@ body:not(.run) .show-run{display:none}
   <div><b id="sSess">0</b><span>sessions</span></div>
   <div><b id="sBr">0</b><span>breaths</span></div>
 </section>
+<div class="week hide-run" id="week" aria-label="Last seven days"></div>
 <nav class="chips hide-run" id="chips" aria-label="Techniques"></nav>
 <section class="tech hide-run" id="tech" aria-live="polite"></section>
 <section class="edit hide-run" id="edit" aria-label="Custom pattern">
@@ -113,7 +131,7 @@ body:not(.run) .show-run{display:none}
 </section>
 
 <div class="stage" id="stage">
-  <div class="ring"></div>
+  <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49"/><circle class="prg" id="arc" cx="50" cy="50" r="49" pathLength="100"/></svg>
   <div class="orb" id="orb"></div>
   <div class="read dim" id="read"><div class="word" id="word">Ready</div><div class="count" id="count"></div></div>
 </div>
@@ -201,6 +219,7 @@ const cur=()=>allT().find(t=>t.id===st.t)||T[0];
 function drawChips(){
   $('chips').innerHTML=allT().map(t=>`<button class="chip" type="button" data-id="${esc(t.id)}" aria-pressed="${t.id===st.t}">${esc(t.name)}</button>`).join('')+`<button class="chip" type="button" data-id="new">+ Custom</button>`;
   const t=cur();
+  $('stage').style.setProperty('--hue',({stress:'-30deg',anxiety:'20deg',sleep:'80deg',focus:'40deg',energy:'220deg',reset:'-15deg'})[t.id]||'0deg');
   $('tech').innerHTML=`<b>${esc(t.tech)}</b><p>${esc(t.why)}</p>`+(t.ev?`<small>${esc(t.ev)}</small>`:'')+(t.custom?`<button class="del" type="button" id="cDel">Delete this pattern</button>`:'');
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
@@ -309,6 +328,7 @@ function streak(){
 function drawStats(){
   const v=Object.values(days),n=streak(),done=!!days[dkey(new Date())]?.sessions;
   $('sStreak').textContent=n;$('sStreak').className=done&&n?'hot':'';
+  $('week').innerHTML=[6,5,4,3,2,1,0].map(i=>{const d=new Date();d.setDate(d.getDate()-i);return `<span class="${days[dkey(d)]?.sessions?'on':''} ${i?'':'now'}"><i></i>${'SMTWTFS'[d.getDay()]}</span>`}).join('');
   $('sSess').textContent=v.reduce((a,x)=>a+(x.sessions||0),0).toLocaleString('en-GB');
   $('sBr').textContent=v.reduce((a,x)=>a+(x.breaths||0),0).toLocaleString('en-GB');
 }
@@ -402,7 +422,7 @@ function stop(done){
   running=false;cancelAnimationFrame(raf);fadeOut();
   try{speechSynthesis.cancel()}catch(e){}
   try{lock&&lock.release()}catch(e){}lock=null;try{$('keep').pause()}catch(e){}
-  document.body.classList.remove('run');orb.style.transform=`scale(${LO})`;read.classList.add('dim');
+  document.body.classList.remove('run');$('arc').style.strokeDasharray='0 100';orb.style.transform=`scale(${LO})`;read.classList.add('dim');
   if(wound&&done){$('dim').style.opacity=.94;$('dim').classList.add('on');$('dimTxt').textContent='Tap to wake';word.textContent='Ready';count.textContent='';return}
   $('dim').style.opacity=0;$('dim').classList.remove('on');
   if(counted&&st.mood&&moodBefore&&!wound)setTimeout(()=>openMood('after'),done?2200:300);
@@ -427,13 +447,14 @@ function tick(now){
   if(phaseId!==lastPhase){
     lastPhase=phaseId;word.textContent=WORD[k];if(fade>.15)chime(PITCH[k],.035*fade);if(fade>.5)say(k);
     if(k==='in')breaths++;
+    if(fade>.3&&k!=='hold'&&k!=='rest'){const rp=document.createElement('div');rp.className='rip';rp.style.setProperty('--s',s.toFixed(2));$('stage').appendChild(rp);setTimeout(()=>rp.remove(),2700)}
     if(st.vib&&canVib){try{navigator.vibrate(k==='in'||k==='top'?[60,80,60]:k==='out'?[200]:[30])}catch(e){}}
   }
   count.textContent=Math.ceil(d-(c-acc));
   if(ac){const f=200+(s-LO)/(TOP-LO)*900;noiseF.frequency.setTargetAtTime(f,ac.currentTime,.15);padF.frequency.setTargetAtTime(300+(s-LO)*900,ac.currentTime,.2)}
   const left=Math.ceil(total-el),m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
   $('status').textContent=`${t.tech}  ·  ${m}:${sec} left`;
-  $('prog').style.width=(el/total*100)+'%';
+  $('prog').style.width=(el/total*100)+'%';$('arc').style.strokeDasharray=`${(el/total*100).toFixed(2)} 100`;
   raf=requestAnimationFrame(tick);
 }
 $('start').onclick=()=>{if(running)return;if(st.mood)openMood('before');else{moodBefore=null;start()}};
