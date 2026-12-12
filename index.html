@@ -20,7 +20,18 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 80% at 50% 30%,var(--glow) 0%,var(--bg) 45%,var(--deep) 100%) fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+@property --o1{syntax:'<color>';inherits:true;initial-value:#f3fffc}
+@property --o2{syntax:'<color>';inherits:true;initial-value:#bfe9e1}
+@property --o3{syntax:'<color>';inherits:true;initial-value:#5fb5ad}
+@property --o4{syntax:'<color>';inherits:true;initial-value:#2f7f7b}
+@property --orb{syntax:'<color>';inherits:true;initial-value:#bfe9e1}
+@property --acc{syntax:'<color>';inherits:true;initial-value:#ff9a76}
+#bgA{position:fixed;inset:0;z-index:-1;pointer-events:none}
+html{background:var(--deep);transition:--orb .9s ease,--acc .9s ease}
+.stage{transition:--o1 .9s ease,--o2 .9s ease,--o3 .9s ease,--o4 .9s ease}
+.bgl{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;pointer-events:none;height:100lvh}
+.bgl.on{opacity:1}
+body{margin:0;background:none;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 h1{font-size:34px;line-height:1.05;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em}
@@ -136,6 +147,7 @@ body:not(.run) .show-run{display:none}
 </style>
 </head>
 <body>
+<div id="bgA" aria-hidden="true"></div>
 <main>
 <header class="hide-run"><h1>Breathe</h1><span class="sub">Follow the circle</span></header>
 <section class="stats hide-run" aria-label="Your progress">
@@ -261,7 +273,7 @@ function paintDots(i){[...$('dots').children].forEach((b,k)=>b.setAttribute('ari
 function pick(i){const id=cards[i];paintDots(i);if(!id||id==='new'||id===st.t)return;
   $('edit').classList.remove('on');$('tech').hidden=false;
   st.t=id;if(st.t==='sleep')st.wind=true;save();paintTogs();theme();$('len').disabled=!!cur().len}
-$('chips').addEventListener('scroll',()=>{const c=$('chips');const w=c.firstElementChild.offsetWidth+12;const i=Math.round(c.scrollLeft/w);paintDots(i);clearTimeout(scT);scT=setTimeout(()=>{pick(Math.round(c.scrollLeft/w))},90)},{passive:true});
+$('chips').addEventListener('scroll',()=>{const c=$('chips');const w=c.firstElementChild.offsetWidth+12;const i=Math.round(c.scrollLeft/w);pick(i);clearTimeout(scT);scT=setTimeout(()=>{pick(Math.round(c.scrollLeft/w))},120)},{passive:true});
 $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;goTo(i,true);pick(i)});
 function step(d){if(running)return;const c=$('chips');const i=Math.round(c.scrollLeft/(c.firstElementChild.offsetWidth+12));const n=Math.min(cards.length-1,Math.max(0,i+d));goTo(n,true);pick(n)}
 function theme(){
@@ -273,7 +285,8 @@ function theme(){
   const B={calm:['#123a46','#0b2630','#071a21','#ff9a76'],stress:['#143f31','#0b2a20','#061a14','#ffb27a'],anxiety:['#13354b','#0a2333','#061620','#ffa98a'],
     sleep:['#28204d','#171333','#0d0b20','#f2b6d8'],focus:['#152b54','#0b1b38','#071124','#ffc46b'],energy:['#4a2614','#2e170c','#1c0e07','#ffd166'],reset:['#0f3c40','#082a2d','#051b1d','#ff9a76']};
   const b=B[t.id]||B.calm,R=document.documentElement.style;
-  R.setProperty('--glow',b[0]);R.setProperty('--bg',b[1]);R.setProperty('--deep',b[2]);R.setProperty('--acc',b[3]);R.setProperty('--orb',c[1]);
+  R.setProperty('--glow',b[0]);R.setProperty('--bg',b[1]);R.setProperty('--deep',b[2]);
+  {const g=`radial-gradient(120% 80% at 50% 30%,${b[0]} 0%,${b[1]} 45%,${b[2]} 100%)`,W=$('bgA'),last=W.lastElementChild;if(!last||last.dataset.g!==g){const n=document.createElement('div');n.className='bgl';n.dataset.g=g;n.style.background=g;W.appendChild(n);if(last){n.offsetWidth;}n.classList.add('on');setTimeout(()=>{while(W.firstElementChild&&W.firstElementChild!==n&&W.children.length>1&&W.lastElementChild===n)W.firstElementChild.remove()},1000)}}
   const lc=c[1].match(/\w\w/g).map(h=>parseInt(h,16));R.setProperty('--line',`rgba(${lc},.2)`);
   document.querySelector('meta[name=theme-color]').content=b[1];
   $('tech').innerHTML=''+(t.custom?`<button class="del" type="button" id="cDel">Delete this pattern</button>`:'')+(undo?`<button class="del" type="button" id="cUndo">Pattern deleted. Undo</button>`:'');
