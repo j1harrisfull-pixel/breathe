@@ -150,10 +150,10 @@ html.lock,html.lock body{overflow:hidden}
 h1{font-size:26px;margin:4px 0 2px}
 .streak{font-size:13px;padding:3px 10px}
 .chips{margin-top:8px;align-items:stretch;padding:0 34px 0 18px;scroll-padding:0 18px}
-.card{flex:0 0 calc(100% - 16px);height:116px;padding:14px 16px;border-radius:18px;gap:2px;overflow:hidden;scroll-snap-align:start}
+.card{flex:0 0 calc(100% - 16px);height:auto;min-height:116px;padding:14px 16px;border-radius:18px;gap:2px;overflow:hidden;scroll-snap-align:start}
 .card h2{font-size:24px;display:flex;align-items:baseline;gap:10px;justify-content:flex-start}
 .card h2 .pat{font-size:14px}
-.card .one{font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .one{flex:none;font-size:15px;line-height:1.4;padding-bottom:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .why{margin-top:auto;padding:2px 0;font-size:14px}
 .card.open{height:auto}
 .card.open .one{-webkit-line-clamp:unset;display:block}
@@ -310,13 +310,13 @@ body:not(.run) .show-run{display:none}
 {
 const HV=[];for(let i=0;i<30;i++)HV.push(['in',1.6],['out',1.2]);HV.push(['rest',15]);
 const T=[
- {id:'calm',one:'Slow, even breaths through the nose. Reliably raises heart rate variability; feeling calmer is a smaller, less certain effect.',name:'Calm',tech:'Resonance breathing',pat:[['in',5.5],['out',5.5]],
+ {id:'calm',one:'Slow, even breaths through the nose. Reliably raises heart rate variability.',name:'Calm',tech:'Resonance breathing',pat:[['in',5.5],['out',5.5]],
   why:'About 5.5 breaths a minute, in and out through the nose. In lab studies this pace raised heart rate variability more than box or 4 7 8 breathing. In the largest placebo controlled trial (400 people, 4 weeks) it eased stress no more than slow, steady breathing at 12 a minute, so calm, regular practice may matter more than the exact count.',
   ev:'Lin and colleagues, 2014, International Journal of Psychophysiology (47 students, small lab study). Marchant and colleagues, 2025: beat box and 4 7 8 breathing on heart rate variability, not on mood. Fincham and colleagues, 2023, Scientific Reports: no better than a 12 a minute control.'},
  {id:'stress',one:'A double breath in, then a long sigh out. Five minutes a day.',name:'Stress',tech:'Cyclic sighing',pat:[['in',2.5],['top',1.2],['out',6]],
   why:'In through the nose, then a second short sip in to fill right up, then a long, slow breath out through the mouth. Five minutes a day.',
   ev:'Balban and colleagues, 2023, Cell Reports Medicine (108 mostly student volunteers, one month). Cyclic sighing was the only practice that lifted mood significantly more than mindfulness, and it slowed resting breathing. Anxiety fell about equally in every group. One study; it needs repeating.'},
- {id:'anxiety',one:'Six slow breaths a minute, with a slightly longer out breath. If focusing on your breath makes you more anxious, stop.',name:'Anxiety',tech:'Slow breathing',pat:[['in',4],['out',6]],
+ {id:'anxiety',one:'Six slow breaths a minute. Stop if breath focus makes you more anxious.',name:'Anxiety',tech:'Slow breathing',pat:[['in',4],['out',6]],
   why:'In for 4, out for 6. Short sessions lowered anxiety in small lab studies. Over weeks the gains are modest, and one large trial found slow breathing did no better than steady breathing at a normal pace. Making the out breath longer adds little.',
   ev:'Fincham and colleagues, 2023, Scientific Reports review of trials: breathwork reduced anxiety by a small amount. Magnon and colleagues, 2021: one 5 minute session lowered anxiety (no control group). Birdee and colleagues, 2023: a longer out breath made no difference.'},
  {id:'sleep',one:'In bed, for 15 minutes. In through the nose, out through softly pursed lips.',name:'Sleep',tech:'Slow breathing before bed',pat:[['in',4.5],['out',5.5]],

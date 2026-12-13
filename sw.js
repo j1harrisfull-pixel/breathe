@@ -1,4 +1,4 @@
-const V='breathe-v20';
+const V='breathe-v21';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','keep.mp4','silence.mp3',
  ...['f','m'].flatMap(g=>['in','hold','out','top'].map(k=>`voice/${g}_${k}.mp3`)),'voice/m_done.mp3'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)));self.skipWaiting()});
