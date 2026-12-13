@@ -625,7 +625,8 @@ $('rTime').onchange=e=>{st.rem=e.target.value;save();$('rAdd').href='reminders/'
 $('dim').onclick=()=>{$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';if(st.pend)setTimeout(()=>openMood('after'),400)};
 $('pause').onclick=()=>paused?resume():pause();
 $('stop').onclick=()=>stop(false);
-$('stage').style.cursor='pointer';let startAt=0;const onNew=()=>{const c=$('chips');return cards[Math.round(c.scrollLeft/((c.firstElementChild?.offsetWidth||1)+12))]==='new'};const tapStage=()=>{if(running&&performance.now()-startAt<1200)return;if(!running&&onNew()){openEdit();return}if(!running)begin();else paused?resume():pause()};$('stage').onclick=tapStage;
+$('orb').style.cursor='pointer';let startAt=0;const onNew=()=>{const c=$('chips');return cards[Math.round(c.scrollLeft/((c.firstElementChild?.offsetWidth||1)+12))]==='new'};const tapStage=()=>{if(running&&performance.now()-startAt<1200)return;if(!running&&onNew()){openEdit();return}if(!running)begin();else paused?resume():pause()};const onOrb=e=>{const r=$('orb').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=Math.max(r.width/2,56);return Math.hypot(e.clientX-cx,e.clientY-cy)<=rad};
+$('stage').onclick=e=>{if(e.detail===0||onOrb(e))tapStage()};
 $('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapStage()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake()});
 }
