@@ -387,14 +387,25 @@ drawChips();
 /* audio */
 let ac,master,verb,noiseF,noiseG,padF,padG,nodes=[];
 const send=(node,dry,wet)=>{const d=ac.createGain(),w=ac.createGain();d.gain.value=dry;w.gain.value=wet;node.connect(d).connect(master);node.connect(w).connect(verb)};
+let msd=null,onSink=null;
+/* send sound through the <audio> element so it plays with the ringer on silent; fall back to the speaker only if that element will not play */
+function route(){
+  const el=$('sink');
+  if(!msd){if(onSink!==false){try{master.disconnect()}catch(e){}master.connect(ac.destination);onSink=false}return}
+  const p=el.play();
+  const toSink=()=>{if(onSink!==true){try{master.disconnect()}catch(e){}master.connect(msd);onSink=true}};
+  const toSpk=()=>{if(onSink!==false){try{master.disconnect()}catch(e){}master.connect(ac.destination);onSink=false}};
+  if(p&&p.then)p.then(toSink,toSpk);else toSink();
+}
+/* call inside every tap that can lead to sound: wakes the audio after the app was in the background */
+function audioUp(){try{initAudio();if(ac.state!=='running')ac.resume();if(msd&&($('sink').paused||onSink!==true))route()}catch(e){}}
 function initAudio(){
   if(ac)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   ac=new (window.AudioContext||window.webkitAudioContext)();
   master=ac.createGain();master.gain.value=.9;
-  let routed=false;
-  try{const d=ac.createMediaStreamDestination();master.connect(d);const el=$('sink');el.srcObject=d.stream;el.play().then(()=>{},()=>{master.disconnect();master.connect(ac.destination)});routed=true}catch(e){}
-  if(!routed)master.connect(ac.destination);
+  try{msd=ac.createMediaStreamDestination();$('sink').srcObject=msd.stream}catch(e){msd=null}
+  route();
   /* one shared room so voice, drone and chimes sound like the same space */
   const L=ac.sampleRate*3.2,ir=ac.createBuffer(2,L,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<L;i++){y+=.12*((Math.random()*2-1)-y);d[i]=y*Math.exp(-i/(ac.sampleRate*.85))*3}}
@@ -546,7 +557,7 @@ function scaleFor(k,p,prev){
   return LO;
 }
 function start(){
-  initAudio();ac.resume&&ac.resume();master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.9,ac.currentTime);setAmb();
+  audioUp();master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.9,ac.currentTime);setAmb();
   lastTech=cur();winding=false;$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';
   loadVox();
   if('speechSynthesis' in window&&st.vox!=='off'){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
@@ -625,10 +636,11 @@ $('rTime').onchange=e=>{st.rem=e.target.value;save();$('rAdd').href='reminders/'
 $('dim').onclick=()=>{$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';if(st.pend)setTimeout(()=>openMood('after'),400)};
 $('pause').onclick=()=>paused?resume():pause();
 $('stop').onclick=()=>stop(false);
-$('orb').style.cursor='pointer';let startAt=0;const onNew=()=>{const c=$('chips');return cards[Math.round(c.scrollLeft/((c.firstElementChild?.offsetWidth||1)+12))]==='new'};const tapStage=()=>{if(running&&performance.now()-startAt<1200)return;if(!running&&onNew()){openEdit();return}if(!running)begin();else paused?resume():pause()};const onOrb=e=>{const r=$('orb').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=Math.max(r.width/2,56);return Math.hypot(e.clientX-cx,e.clientY-cy)<=rad};
+$('orb').style.cursor='pointer';let startAt=0;const onNew=()=>{const c=$('chips');return cards[Math.round(c.scrollLeft/((c.firstElementChild?.offsetWidth||1)+12))]==='new'};const tapStage=()=>{audioUp();if(running&&performance.now()-startAt<1200)return;if(!running&&onNew()){openEdit();return}if(!running)begin();else paused?resume():pause()};const onOrb=e=>{const r=$('orb').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=Math.max(r.width/2,56);return Math.hypot(e.clientX-cx,e.clientY-cy)<=rad};
 $('stage').onclick=e=>{if(e.detail===0||onOrb(e))tapStage()};
 $('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapStage()}};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){wake();audioUp()}});
+document.addEventListener('pointerdown',()=>{if(ac)audioUp()},{passive:true});
 }
 </script>
 <script>if("serviceWorker" in navigator){const n=navigator.serviceWorker;let had=!!n.controller,done=false;
