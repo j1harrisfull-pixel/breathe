@@ -195,7 +195,7 @@ body:not(.run) .ring{width:min(74vw,280px)}
 .lens .cl input::-webkit-inner-spin-button,.lens .cl input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .lens .cl input{-moz-appearance:textfield;appearance:textfield;width:64px;min-height:40px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:700 17px Manrope,sans-serif;text-align:center}
 .sheet.low #pList button{font-size:16px}.sheet.low #pList button[aria-pressed=true]{background:var(--orb);color:#0b2630}
-#chips{align-items:stretch}.card .crow{display:flex;gap:20px;margin-top:auto}.card .crow .why{margin-top:6px}.card .crow .find{color:var(--acc)}
+#chips{align-items:stretch}#chips.sci{align-items:flex-start}#chips.sci .card{min-height:var(--ch,116px)}.card .crow{display:flex;gap:20px;margin-top:auto}.card .crow .why{margin-top:6px}.card .crow .find{color:var(--acc)}
 .lens .fixed{font-size:14px;color:var(--soft);min-height:40px;display:grid;place-items:center}
 .result{margin:10px 0 0;text-align:center;font-size:16px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .result b{color:var(--acc)}
@@ -389,7 +389,7 @@ function drawChips(){
 let prog=0;
 function goTo(i,smooth){const c=$('chips');prog=smooth?Date.now()+700:0;c.scrollTo({left:i*(c.firstElementChild.offsetWidth+12),behavior:smooth?'smooth':'instant'});clearTimeout(scT);paintDots(i)}
 function paintDots(i){[...$('dots').children].forEach((b,k)=>b.setAttribute('aria-current',k===i))}
-function pick(i){const id=cards[i];paintDots(i);if(id!==st.t)lenEdit=false;if(id==='new'){drawLens();return}if(!id||id===st.t)return;
+function pick(i){const id=cards[i];paintDots(i);if(id!==st.t){lenEdit=false;if(typeof shut==='function')shut()}if(id==='new'){drawLens();return}if(!id||id===st.t)return;
   $('edit').classList.remove('on');$('tech').hidden=false;
   st.t=id;save();paintTogs();theme();$('len').disabled=!!cur().len}
 $('chips').addEventListener('scroll',()=>{const c=$('chips');const w=c.firstElementChild.offsetWidth+12;const i=Math.round(c.scrollLeft/w);if(Date.now()>prog)pick(i);clearTimeout(scT);scT=setTimeout(()=>{prog=0;pick(Math.round(c.scrollLeft/w))},120)},{passive:true});
@@ -426,7 +426,8 @@ function theme(){
   document.querySelector('meta[name=theme-color]').content=b[1];
   $('tech').innerHTML=''+(t.custom?`<button class="del" type="button" id="cDel">Delete this pattern</button>`:'')+(undo?`<button class="del" type="button" id="cUndo">Pattern deleted. Undo</button>`:'');
 }
-$('chips').addEventListener('click',e=>{if(e.target.id==='cMake'){openEdit();return}if(e.target.id==='hFind'){finder=true;begin();if(!running&&!document.querySelector('.sheet.on'))finder=false;return}const w=e.target.closest('.why');if(w){const c=w.closest('.card');const o=c.classList.toggle('open');w.setAttribute('aria-expanded',o);w.textContent=o?'Hide the science':'Why this works'}});
+$('chips').addEventListener('click',e=>{if(e.target.id==='cMake'){openEdit();return}if(e.target.id==='hFind'){finder=true;begin();if(!running&&!document.querySelector('.sheet.on'))finder=false;return}const w=e.target.closest('.why');if(w){const c=w.closest('.card'),C=$('chips');if(!c.classList.contains('open')){shut();C.style.setProperty('--ch',c.offsetHeight+'px');C.classList.add('sci')}const o=c.classList.toggle('open');w.setAttribute('aria-expanded',o);w.textContent=o?'Hide the science':'Why this works';if(!o)C.classList.remove('sci')}});
+function shut(){const C=$('chips');C.querySelectorAll('.card.open').forEach(c=>{c.classList.remove('open');const w=c.querySelector('.why:not(.find)');if(w){w.setAttribute('aria-expanded',false);w.textContent='Why this works'}});C.classList.remove('sci')}
 /* swipe on the circle too */
 let sx=0,sy=0,swiped=false;
 $('stage').addEventListener('touchstart',e=>{const p=e.touches[0];sx=p.clientX;sy=p.clientY;swiped=false},{passive:true});
