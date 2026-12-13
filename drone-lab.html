@@ -30,12 +30,13 @@ p{margin:0 0 14px;color:var(--soft);font-size:15px}
 <body>
 <main>
 <h1>Drone test</h1>
-<p>Four ways the drone could breathe with you. All are in the key of D, the same key as the voices and chimes, and share the same room sound. Tap one, then Play. Switch while it plays to compare.</p>
+<p>Ways the drone could breathe with you. All are in the key of D, the same key as the voices and chimes, and share the same room sound. Tap one, then Play. Switch while it plays to compare.</p>
 <div class="opts" id="opts">
   <button class="opt" data-s="swell" aria-pressed="true"><b>1. Swell</b><span>Today's drone, but it grows louder and brighter as you breathe in, then softens as you breathe out.</span></button>
   <button class="opt" data-s="chord" aria-pressed="false"><b>2. Opening chord</b><span>A low note stays put. Breathing in, higher notes join one by one. Breathing out, they melt away.</span></button>
   <button class="opt" data-s="hum" aria-pressed="false"><b>3. Hum</b><span>Like a hummed "mmm". The hum rises to a higher note as you breathe in and drops back as you breathe out.</span></button>
   <button class="opt" data-s="deep" aria-pressed="false"><b>4. Low and warm</b><span>Darker and deeper, with gentle movement. Best for Sleep.</span></button>
+  <button class="opt" data-s="deep2" aria-pressed="false"><b>5. Low and warm, tuned</b><span>Number 4 after review: steadier, a bigger rise and fall with the breath, and enough upper notes to carry on a phone speaker. This is what the app now uses.</span></button>
 </div>
 <div class="lbl">Voice</div>
 <div class="row" id="vox"><button data-v="f" aria-pressed="true">Imogen</button><button data-v="m" aria-pressed="false">Alistair</button><button data-v="" aria-pressed="false">No voice</button></div>
@@ -80,6 +81,8 @@ function init(){
   {const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=180;f.Q.value=.3;const g=ac.createGain();g.gain.value=0;f.connect(g);send(g,.85,.3);
    [[D2/2,0,.45],[D2,0,.4],[D2,7,.25],[A2,-2,.18],[F3,0,.03]].forEach(([fr,d,a])=>osc(fr,'sine',f,a,d));
    osc(D2,'triangle',f,.12,-6);layers.deep={g,f}}
+  {const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=200;f.Q.value=.3;const g=ac.createGain();g.gain.value=0;f.connect(g);send(g,.85,.3);
+   [[D2/2,0,.1],[D2,0,.4],[D2,1.5,.1],[A2,0,.26],[D3,0,.14],[F3,0,.05],[A3,0,.06]].forEach(([fr,d,a])=>osc(fr,'sine',f,a,d));layers.deep2={g,f}}
   ['f','m'].forEach(v=>['in','out'].forEach(k=>fetch(`voice/${v}_${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{clips[v+k]=buf}).catch(()=>{})));
 }
 function chime(f,t,vol=.035){const bus=ac.createGain();send(bus,.6,.9);
@@ -98,6 +101,7 @@ function schedule(t){
     L.o.frequency.setValueAtTime(A2,t);L.o.frequency.exponentialRampToValueAtTime(D3,t+.9);L.o.frequency.setValueAtTime(D3,t+IN);L.o.frequency.exponentialRampToValueAtTime(A2,t+IN+1.1);
     curve(L.f1.frequency,260,420,t,IN);curve(L.f1.frequency,420,260,t+IN,OUT)}
   if(s==='deep'){const L=layers.deep;curve(L.g.gain,.16,.3,t,IN);curve(L.g.gain,.3,.16,t+IN,OUT);curve(L.f.frequency,160,420,t,IN);curve(L.f.frequency,420,160,t+IN,OUT)}
+  if(s==='deep2'){const L=layers.deep2;curve(L.g.gain,.08,.32,t,IN);curve(L.g.gain,.32,.08,t+IN,OUT);curve(L.f.frequency,200,800,t,IN);curve(L.f.frequency,800,200,t+IN,OUT)}
   if(chimes){chime(A4,t);chime(D4,t+IN)}
   voice('in',t+.05);voice('out',t+IN+.05);
 }
