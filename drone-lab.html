@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Breathe drone test</title>
+<style>
+:root{--bg:#0b2630;--ink:#eefaf8;--soft:#a9c9c6;--acc:#bfe9e1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 30%,#123a46,#0b2630 45%,#071a21);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:460px;margin:0 auto;padding:max(28px,calc(env(safe-area-inset-top) + 18px)) 18px 40px}
+h1{margin:0 0 4px;font-size:26px}
+p{margin:0 0 14px;color:var(--soft);font-size:15px}
+.opts{display:grid;gap:10px}
+.opt{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid rgba(191,233,225,.2);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{display:block;font-size:17px}
+.opt span{color:var(--soft);font-size:14px}
+.opt[aria-pressed=true]{border-color:var(--acc);background:rgba(191,233,225,.14)}
+.row{display:flex;gap:8px;margin:16px 0 0;flex-wrap:wrap}
+.row button{flex:1 1 0;min-height:40px;border-radius:14px;border:1px solid rgba(191,233,225,.2);background:rgba(255,255,255,.04);color:var(--ink);font:600 14px inherit;font-family:inherit;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--acc);color:#0b2630;border-color:var(--acc)}
+.lbl{margin:16px 0 0;font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.stage{display:grid;place-items:center;height:220px;margin-top:6px}
+.orb{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f3fffc,#bfe9e1 45%,#5fb5ad 80%,#2f7f7b);transform:scale(.45);display:grid;place-items:center;box-shadow:0 0 60px rgba(191,233,225,.25)}
+.orb i{font-style:normal;font-weight:700;font-size:26px;color:#0b2630;transform:scale(1.6)}
+.go{position:sticky;bottom:max(14px,env(safe-area-inset-bottom));box-shadow:0 6px 24px rgba(0,0,0,.4);width:100%;min-height:52px;border-radius:16px;border:0;background:var(--acc);color:#0b2630;font:700 17px inherit;font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Drone test</h1>
+<p>Four ways the drone could breathe with you. All are in the key of D, the same key as the voices and chimes, and share the same room sound. Tap one, then Play. Switch while it plays to compare.</p>
+<div class="opts" id="opts">
+  <button class="opt" data-s="swell" aria-pressed="true"><b>1. Swell</b><span>Today's drone, but it grows louder and brighter as you breathe in, then softens as you breathe out.</span></button>
+  <button class="opt" data-s="chord" aria-pressed="false"><b>2. Opening chord</b><span>A low note stays put. Breathing in, higher notes join one by one. Breathing out, they melt away.</span></button>
+  <button class="opt" data-s="hum" aria-pressed="false"><b>3. Hum</b><span>Like a hummed "mmm". The hum rises to a higher note as you breathe in and drops back as you breathe out.</span></button>
+  <button class="opt" data-s="deep" aria-pressed="false"><b>4. Low and warm</b><span>Darker and deeper, with gentle movement. Best for Sleep.</span></button>
+</div>
+<div class="lbl">Voice</div>
+<div class="row" id="vox"><button data-v="f" aria-pressed="true">Imogen</button><button data-v="m" aria-pressed="false">Alistair</button><button data-v="" aria-pressed="false">No voice</button></div>
+<div class="lbl">Chimes</div>
+<div class="row" id="chm"><button data-v="1" aria-pressed="true">On</button><button data-v="" aria-pressed="false">Off</button></div>
+<div class="stage"><div class="orb" id="orb"><i id="word"></i></div></div>
+<button class="go" id="go">Play</button>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const IN=5.5,OUT=5.5,CYC=IN+OUT;
+let style='swell',vox='f',chimes=true,ac,master,verb,playing=false,t0=0,nextCyc=0,timer=0,raf=0,layers={},clips={};
+const D2=73.42,A2=110,D3=146.83,E3=164.81,F3=174.61,A3=220,D4=293.66,A4=440;
+function send(node,dry,wet){const d=ac.createGain();d.gain.value=dry;node.connect(d).connect(master);const w=ac.createGain();w.gain.value=wet;node.connect(w).connect(verb)}
+function osc(f,type,dest,gain,det=0){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det;const g=ac.createGain();g.gain.value=gain;o.connect(g).connect(dest);o.start();return o}
+function init(){
+  if(ac)return;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
+  const L=ac.sampleRate*3.2,ir=ac.createBuffer(2,L,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<L;i++){y+=.12*((Math.random()*2-1)-y);d[i]=y*Math.exp(-i/(ac.sampleRate*.85))*3}}
+  verb=ac.createConvolver();verb.buffer=ir;const vr=ac.createGain();vr.gain.value=.55;verb.connect(vr).connect(master);
+  /* 1 swell: the app's drone chord, gain and filter follow the breath */
+  {const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=300;f.Q.value=.5;const g=ac.createGain();g.gain.value=0;f.connect(g);send(g,.8,.35);
+   [[D2,0,.34],[D2,5,.22],[A2,-3,.22],[D3,3,.16],[A3,0,.07]].forEach(([fr,d,a])=>osc(fr,'sine',f,a,d));layers.swell={g,f}}
+  /* 2 opening chord: root stays, upper notes join in turn */
+  {const bus=ac.createGain();bus.gain.value=0;send(bus,.8,.45);
+   const root=ac.createGain();root.gain.value=.55;root.connect(bus);osc(D2,'sine',root,.6);osc(A2,'sine',root,.35,-3);
+   const ups=[D3,A3,D4].map((fr,i)=>{const g=ac.createGain();g.gain.value=0;g.connect(bus);osc(fr,'sine',g,.32-i*.07,2);osc(fr,'triangle',g,.05,-4);return g});
+   layers.chord={g:bus,ups}}
+  /* 3 hum: a voice like tone through a soft vowel filter, D3 in, A2 out */
+  {const f1=ac.createBiquadFilter();f1.type='bandpass';f1.frequency.value=280;f1.Q.value=1.2;const f2=ac.createBiquadFilter();f2.type='lowpass';f2.frequency.value=700;
+   const g=ac.createGain();g.gain.value=0;f1.connect(f2).connect(g);send(g,.75,.45);
+   const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=A2;const og=ac.createGain();og.gain.value=.5;o.connect(og).connect(f1);o.start();
+   const o2=ac.createOscillator();o2.type='sine';o2.frequency.value=A2/2;const o2g=ac.createGain();o2g.gain.value=.0;o2.connect(o2g).connect(g);o2.start();
+   const lfo=ac.createOscillator();lfo.frequency.value=4.6;const lg=ac.createGain();lg.gain.value=1.2;lfo.connect(lg).connect(o.detune);lfo.start();
+   const bed=ac.createGain();bed.gain.value=.18;bed.connect(g);osc(D2,'sine',bed,1);
+   layers.hum={g,o,f1}}
+  /* 4 low and warm: sub octave, slow beating, small movement */
+  {const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=180;f.Q.value=.3;const g=ac.createGain();g.gain.value=0;f.connect(g);send(g,.85,.3);
+   [[D2/2,0,.45],[D2,0,.4],[D2,7,.25],[A2,-2,.18],[F3,0,.03]].forEach(([fr,d,a])=>osc(fr,'sine',f,a,d));
+   osc(D2,'triangle',f,.12,-6);layers.deep={g,f}}
+  ['f','m'].forEach(v=>['in','out'].forEach(k=>fetch(`voice/${v}_${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{clips[v+k]=buf}).catch(()=>{})));
+}
+function chime(f,t,vol=.035){const bus=ac.createGain();send(bus,.6,.9);
+  [[f,1,3.2],[f*2,.18,1.6],[f*1.002,.5,3.2]].forEach(([fr,a,len])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=fr;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(bus);o.start(t);o.stop(t+len+.1)})}
+function voice(k,t){const b=clips[vox+k];if(!vox||!b)return;const s=ac.createBufferSource();s.buffer=b;const g=ac.createGain();g.gain.value=.9;s.connect(g);send(g,.9,.18);s.start(t)}
+/* one breath cycle of automation, written ahead on the audio clock */
+function ramp(p,from,to,t,d){p.setValueAtTime(from,t);p.linearRampToValueAtTime(to,t+d)}
+function curve(p,from,to,t,d){const n=32,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);a[i]=from+(to-from)*(.5-.5*Math.cos(Math.PI*x))}p.setValueCurveAtTime(a,t,d-.002)}
+function schedule(t){
+  const s=style;
+  if(s==='swell'){const L=layers.swell;curve(L.g.gain,.05,.24,t,IN);curve(L.g.gain,.24,.05,t+IN,OUT);curve(L.f.frequency,260,1150,t,IN);curve(L.f.frequency,1150,260,t+IN,OUT)}
+  if(s==='chord'){const L=layers.chord;L.g.gain.setValueAtTime(.32,t);
+    L.ups.forEach((g,i)=>{const st=t+i*IN/3.2,up=IN-i*IN/3.2;curve(g.gain,0,1,st,up-.05);curve(g.gain,1,0,t+IN,OUT*(1-i*.18))})}
+  if(s==='hum'){const L=layers.hum;curve(L.g.gain,.06,.3,t,IN);curve(L.g.gain,.3,.06,t+IN,OUT);
+    L.o.frequency.setValueAtTime(A2,t);L.o.frequency.exponentialRampToValueAtTime(D3,t+.9);L.o.frequency.setValueAtTime(D3,t+IN);L.o.frequency.exponentialRampToValueAtTime(A2,t+IN+1.1);
+    curve(L.f1.frequency,260,420,t,IN);curve(L.f1.frequency,420,260,t+IN,OUT)}
+  if(s==='deep'){const L=layers.deep;curve(L.g.gain,.16,.3,t,IN);curve(L.g.gain,.3,.16,t+IN,OUT);curve(L.f.frequency,160,420,t,IN);curve(L.f.frequency,420,160,t+IN,OUT)}
+  if(chimes){chime(A4,t);chime(D4,t+IN)}
+  voice('in',t+.05);voice('out',t+IN+.05);
+}
+function hold(p,t){if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else p.cancelScheduledValues(0)}
+function quiet(t){Object.values(layers).forEach(L=>{hold(L.g.gain,t);L.g.gain.setTargetAtTime(0,t+.01,.25);if(L.f)hold(L.f.frequency,t);if(L.ups)L.ups.forEach(g=>{hold(g.gain,t);g.gain.setTargetAtTime(0,t+.01,.25)});if(L.o)hold(L.o.frequency,t);if(L.f1)hold(L.f1.frequency,t)})}
+function pump(){while(nextCyc<ac.currentTime+1.5){schedule(nextCyc);nextCyc+=CYC}}
+function draw(){if(!playing)return;const el=(ac.currentTime-t0)%CYC,inb=el<IN,x=inb?el/IN:(el-IN)/OUT,e=.5-.5*Math.cos(Math.PI*x),s=inb?.45+.5*e:.95-.5*e;
+  $('orb').style.transform=`scale(${s})`;$('word').textContent=inb?'In':'Out';raf=requestAnimationFrame(draw)}
+function play(){init();ac.resume();playing=true;$('go').textContent='Stop';const t=ac.currentTime+.3;quiet(ac.currentTime);t0=t;nextCyc=t;pump();clearInterval(timer);timer=setInterval(pump,250);cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);if(ac)quiet(ac.currentTime);$('go').textContent='Play';$('orb').style.transform='scale(.45)';$('word').textContent=''}
+$('go').onclick=()=>playing?stop():play();
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;style=b.dataset.s;[...$('opts').children].forEach(x=>x.setAttribute('aria-pressed',x===b));if(playing)play()};
+$('vox').onclick=e=>{const b=e.target.closest('button');if(!b)return;vox=b.dataset.v;[...$('vox').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('chm').onclick=e=>{const b=e.target.closest('button');if(!b)return;chimes=!!b.dataset.v;[...$('chm').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+}
+</script>
+</body>
+</html>
