@@ -138,6 +138,7 @@ html.lock,html.lock body{overflow:hidden}
 .link[hidden]{display:none}
 .moods button,.ghost{min-height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px Manrope,sans-serif;cursor:pointer;text-align:start;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
 .moods button i{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.ghost.reset.armed{color:#ffb4a8;border-color:#ffb4a8}
 .ghost{justify-content:center;width:100%;margin-top:10px;background:none;color:var(--soft)}
 .edit{display:none;margin-top:8px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;padding:14px}
 .edit.on{display:block}
@@ -279,6 +280,8 @@ body:not(.run) .show-run{display:none}
   <p class="note" id="note">On iPhone the browser cannot vibrate, so follow the circle, chimes and voice. Sound plays as media, so it works with the ringer on silent; use the side volume buttons.</p>
   <div class="remind"><b>Daily reminder</b><p>The studies that found benefits used daily practice for about a month. Pick a time and add a daily alarm to your Calendar.</p><div class="rrow"><select id="rTime" aria-label="Reminder time"><option value="0500">05:00</option><option value="0530">05:30</option><option value="0600">06:00</option><option value="0630">06:30</option><option value="0700">07:00</option><option value="0730" selected>07:30</option><option value="0800">08:00</option><option value="0830">08:30</option><option value="0900">09:00</option><option value="0930">09:30</option><option value="1000">10:00</option><option value="1030">10:30</option><option value="1100">11:00</option><option value="1130">11:30</option><option value="1200">12:00</option><option value="1230">12:30</option><option value="1300">13:00</option><option value="1330">13:30</option><option value="1400">14:00</option><option value="1430">14:30</option><option value="1500">15:00</option><option value="1530">15:30</option><option value="1600">16:00</option><option value="1630">16:30</option><option value="1700">17:00</option><option value="1730">17:30</option><option value="1800">18:00</option><option value="1830">18:30</option><option value="1900">19:00</option><option value="1930">19:30</option><option value="2000">20:00</option><option value="2030">20:30</option><option value="2100">21:00</option><option value="2130">21:30</option><option value="2200">22:00</option><option value="2230">22:30</option><option value="2300">23:00</option><option value="2330">23:30</option></select><a class="mk" id="rAdd" href="reminders/0730.ics" target="_blank" rel="noopener">Add to Calendar</a></div></div>
   <button class="ghost" id="safeOpen" type="button">Safety notes</button>
+  <button class="ghost reset" id="resetP" type="button">Reset progress</button>
+  <p class="note" id="resetN">Clears your streak, sessions, breaths and mood history. Your settings and saved patterns stay.</p>
   </div></div>
   <section class="prog"><h2>Your progress</h2>
 <section class="stats" aria-label="Your progress">
@@ -723,6 +726,11 @@ function openSafe(next){safeNext=next;$('sBack').hidden=!next;$('sOk').textConte
 $('sOk').onclick=()=>{$('safe').classList.remove('on');if(safeNext){st.ack=1;if(cur().id==='energy')st.ackE=1;save();const n=safeNext;safeNext=null;n()}};
 $('sBack').onclick=()=>{$('safe').classList.remove('on');safeNext=null;finder=false};
 $('safeOpen').onclick=()=>openSafe(null);
+let resetArm=0;$('resetP').onclick=()=>{const b=$('resetP');
+  if(Date.now()>resetArm){resetArm=Date.now()+5000;b.textContent='Tap again to clear everything';b.classList.add('armed');setTimeout(()=>{if(Date.now()>=resetArm){b.textContent='Reset progress';b.classList.remove('armed')}},5100);return}
+  resetArm=0;const ks=Object.keys(days),ms=moods.slice();days={};moods=[];st.pend=null;save();keep();keepMoods();
+  if(db){ks.forEach(k=>{try{db.doc(`data/users/${uid}/${k}`).delete().catch(()=>{})}catch(e){}});ms.forEach(x=>{try{db.doc(`data/users/${uid}/lists/moods/m${x.ts}`).delete().catch(()=>{})}catch(e){}})}
+  drawStats();try{drawWorks()}catch(e){}b.textContent='Progress cleared';b.classList.remove('armed');setTimeout(()=>{b.textContent='Reset progress'},3000)};
 const closeSet=()=>{$('opts').classList.remove('on');document.documentElement.classList.remove('lock');$('gear').focus({preventScroll:true})};
 $('gear').onclick=()=>{$('opts').classList.add('on');document.documentElement.classList.add('lock');$('opts').firstElementChild.scrollTop=0;setTimeout(()=>$('oClose').focus({preventScroll:true}),50)};
 $('oClose').onclick=closeSet;$('opts').onclick=e=>{if(e.target===$('opts'))closeSet()};
