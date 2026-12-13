@@ -241,6 +241,7 @@ body:not(.run) .show-run{display:none}
 <div class="week" id="week" aria-label="Last seven days"></div>
   </section>
   <audio id="sink" playsinline></audio>
+  <audio id="unmute" src="silence.mp3" loop playsinline preload="auto"></audio>
   <video id="keep" src="keep.mp4" muted playsinline loop style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"></video>
   <section class="works" id="works" hidden>
     <h2>What works for you</h2>
@@ -387,25 +388,17 @@ drawChips();
 /* audio */
 let ac,master,verb,noiseF,noiseG,padF,padG,nodes=[];
 const send=(node,dry,wet)=>{const d=ac.createGain(),w=ac.createGain();d.gain.value=dry;w.gain.value=wet;node.connect(d).connect(master);node.connect(w).connect(verb)};
-let msd=null,onSink=null;
-/* send sound through the <audio> element so it plays with the ringer on silent; fall back to the speaker only if that element will not play */
-function route(){
-  const el=$('sink');
-  if(!msd){if(onSink!==false){try{master.disconnect()}catch(e){}master.connect(ac.destination);onSink=false}return}
-  const p=el.play();
-  const toSink=()=>{if(onSink!==true){try{master.disconnect()}catch(e){}master.connect(msd);onSink=true}};
-  const toSpk=()=>{if(onSink!==false){try{master.disconnect()}catch(e){}master.connect(ac.destination);onSink=false}};
-  if(p&&p.then)p.then(toSink,toSpk);else toSink();
-}
-/* call inside every tap that can lead to sound: wakes the audio after the app was in the background */
-function audioUp(){try{initAudio();if(ac.state!=='running')ac.resume();if(msd&&($('sink').paused||onSink!==true))route()}catch(e){}}
+/* iPhone: Web Audio is muted by the silent switch unless the page is playing media.
+   A looping silent <audio> element started inside the tap, plus audioSession 'playback', makes it play as media. */
+function unmute(){const u=$('unmute');try{u.volume=0.01;if(u.paused){const p=u.play();p&&p.catch&&p.catch(()=>{})}}catch(e){}}
+function audioUp(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+  unmute();try{initAudio();if(ac.state!=='running')ac.resume();loadVox()}catch(e){}}
 function initAudio(){
   if(ac)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   ac=new (window.AudioContext||window.webkitAudioContext)();
   master=ac.createGain();master.gain.value=.9;
-  try{msd=ac.createMediaStreamDestination();$('sink').srcObject=msd.stream}catch(e){msd=null}
-  route();
+  master.connect(ac.destination);
   /* one shared room so voice, drone and chimes sound like the same space */
   const L=ac.sampleRate*3.2,ir=ac.createBuffer(2,L,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<L;i++){y+=.12*((Math.random()*2-1)-y);d[i]=y*Math.exp(-i/(ac.sampleRate*.85))*3}}
@@ -565,7 +558,7 @@ function start(){
   const t=cur();cycle=t.pat.reduce((a,p)=>a+p[1],0);paused=false;$('pause').textContent='Pause';
   cycles=Math.max(1,Math.round((t.len||st.len)*60/cycle));total=cycles*cycle;
   running=true;startAt=performance.now();$('result').hidden=true;lastPhase=-1;breaths=0;document.body.classList.add('run');read.classList.remove('dim');
-  t0=performance.now()+1200;word.textContent='Settle in';count.textContent='';
+  t0=performance.now()+LEAD*1000;leadN=-1;word.textContent='Settle in';count.textContent='';
   raf=requestAnimationFrame(tick);
 }
 function pause(){
@@ -584,7 +577,7 @@ function stop(done){
   if(counted&&st.mood&&moodBefore){st.pend={ts:Date.now(),t:lastTech.id,name:lastTech.name,before:moodBefore};save()}
   const secs=Math.round(Math.min(el,total)),dur=`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
   const wound=winding;winding=false;
-  running=false;cancelAnimationFrame(raf);fadeOut();
+  running=false;cancelAnimationFrame(raf);fadeOut();setTimeout(()=>{if(!running)try{$('unmute').pause()}catch(e){}},4000);
   try{speechSynthesis.cancel()}catch(e){}
   try{lock&&lock.release()}catch(e){}lock=null;try{$('keep').pause()}catch(e){}
   document.body.classList.remove('run');$('arc').style.strokeDasharray='0 100';orb.style.transform=`scale(${LO})`;read.classList.add('dim');
@@ -595,10 +588,11 @@ function stop(done){
   if(done){chime(293.66,.045);setTimeout(()=>chime(440,.035),700);say('done')}
   showResult(done?`<b>Well done.</b> ${breaths} breaths in ${dur}`:counted?`<b>Ended early.</b> ${breaths} breaths in ${dur}, counted`:`<b>Too short to count.</b> Sessions count after 20 seconds`);
 }
+const LEAD=6;let leadN=-1;
 function tick(now){
   if(!running||paused)return;
   const el=(now-t0)/1000;
-  if(el<0){raf=requestAnimationFrame(tick);return}
+  if(el<0){const n=el<-3?0:Math.ceil(-el);if(n!==leadN){leadN=n;if(n){word.textContent='Ready';count.textContent=n;chime(n===1?PITCH.top:PITCH.rest,.03)}else{word.textContent='Settle in';count.textContent=''}}raf=requestAnimationFrame(tick);return}
   if(el>=total){stop(true);return}
   let fade=1;
   if(st.wind){const W=Math.min(150,total*.4),f=(total-el)/W;if(f<1){fade=Math.max(0,f);winding=true;$('dim').style.opacity=((1-fade)*.92).toFixed(3);if(ac)master.gain.setTargetAtTime(.9*fade*fade,ac.currentTime,.5)}}
