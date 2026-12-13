@@ -467,7 +467,7 @@ $('len').disabled=!!cur().len;
 drawChips();
 
 /* audio */
-let ac,master,verb,noiseF,noiseG,padF,padG,nodes=[];
+let ac,master,verb,noiseF,noiseG,padF,padG,padM,nodes=[];
 const send=(node,dry,wet)=>{const d=ac.createGain(),w=ac.createGain();d.gain.value=dry;w.gain.value=wet;node.connect(d).connect(master);node.connect(w).connect(verb)};
 /* iPhone: Web Audio is muted by the silent switch unless the page is playing media.
    A looping silent <audio> element started inside the tap, plus audioSession 'playback', makes it play as media. */
@@ -504,7 +504,7 @@ function initAudio(){
   noiseG=ac.createGain();noiseG.gain.value=0;
   src.connect(noiseF).connect(noiseG).connect(master);src.start();
   padF=ac.createBiquadFilter();padF.type='lowpass';padF.frequency.value=160;padF.Q.value=.3;
-  padG=ac.createGain();padG.gain.value=0;padF.connect(padG);send(padG,.85,.3);
+  padM=ac.createGain();padM.gain.value=.2;padG=ac.createGain();padG.gain.value=0;padF.connect(padM).connect(padG);send(padG,.85,.3);
   /* key of D: matches the voices (male about D2, female about F3 to A3) */
   /* "Low and warm" (James's pick, 13 Dec): sub octave, slow beating, opens and closes with the breath */
   [[36.71,0,.1,'sine'],[73.42,0,.4,'sine'],[73.42,1.5,.1,'sine'],[110,0,.26,'sine'],[146.83,0,.14,'sine'],[174.61,0,.05,'sine'],[220,0,.06,'sine']].forEach(([f,d,a,ty])=>{
@@ -514,12 +514,12 @@ function initAudio(){
 function setAmb(){
   if(!ac)return;const t=ac.currentTime,a=st.amb;
   noiseG.gain.setTargetAtTime(a==='ocean'||a==='both'?.22:0,t,.6);
-  padG.gain.setTargetAtTime(a==='drone'||a==='both'?.1:0,t,.6);
+  padG.gain.setTargetAtTime(a==='drone'||a==='both'?1:0,t,.6);
 }
 function fadeOut(){if(!ac)return;const t=ac.currentTime;noiseG.gain.setTargetAtTime(0,t,.8);padG.gain.setTargetAtTime(0,t,.8)}
-function chime(f,vol=.035){
-  if(!ac||!st.tone)return;const t=ac.currentTime,bus=ac.createGain();send(bus,.6,.9);
-  [[f,1,3.2],[f*2,.18,1.6],[f*1.002,.5,3.2]].forEach(([fr,a,len])=>{
+function chime(f,vol=.035,at=0){
+  if(!ac||!st.tone)return;const t=Math.max(ac.currentTime,at),bus=ac.createGain();send(bus,.75,.12);
+  [[f,1,2.2],[f*2,.15,1.1],[f*1.002,.45,2.2]].forEach(([fr,a,len])=>{
     const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=fr;
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+len);
     o.connect(g).connect(bus);o.start(t);o.stop(t+len+.1)});
@@ -529,11 +529,12 @@ const PITCH={in:440,top:523.25,hold:587.33,rest:392,out:293.66};
 
 /* voice: recorded clips in voice/ */
 const CLIP={in:'in',top:'top',hold:'hold',rest:'hold',out:'out',done:'done'};
+const VAR={in:['in','in2','in3','in4'],out:['out','out2','out3','out4']};let lastVar={};
 let bufs={},voxReady='';
 async function loadVox(){
   if(!ac||st.vox==='off'||voxReady===st.vox)return;
   const g=st.vox,nb={};
-  await Promise.all(['in','top','hold','out','done'].map(async k=>{
+  await Promise.all(['in','in2','in3','in4','top','hold','out','out2','out3','out4','done'].map(async k=>{
     try{const r=await fetch(`voice/${g}_${k}.mp3`);if(!r.ok)return;const ab=await r.arrayBuffer();nb[k]=await new Promise((ok,no)=>ac.decodeAudioData(ab,ok,no))}catch(e){}
   }));
   bufs=nb;voxReady=g;
@@ -545,8 +546,13 @@ let vSrc=null;
 function say(k){
   if(st.vox==='off')return;
   const b=bufs[CLIP[k]];
-  if(b&&ac){try{vSrc&&vSrc.stop()}catch(e){}const s=ac.createBufferSource(),g=ac.createGain(),eq=ac.createBiquadFilter();eq.type='highshelf';eq.frequency.value=5000;eq.gain.value=-4;g.gain.value=1;s.buffer=b;s.connect(eq).connect(g);send(g,.9,.22);s.start();vSrc=s;return}
+  if(b&&ac){try{vSrc&&vSrc.stop()}catch(e){}vSrc=voiceAt(b,ac.currentTime,1)}
 }
+/* softer, quieter voice; varied words so it sounds like a person */
+function voiceAt(b,at,vol){const s=ac.createBufferSource(),g=ac.createGain(),eq=ac.createBiquadFilter();eq.type='highshelf';eq.frequency.value=3200;eq.gain.value=-7;g.gain.value=.62*vol;s.buffer=b;s.connect(eq).connect(g);send(g,.9,.18);s.start(at);return s}
+function clipFor(k,d,first){if(first||!VAR[k])return bufs[CLIP[k]];
+  const ok=VAR[k].filter(v=>bufs[v]&&bufs[v].duration<=d+.15&&v!==lastVar[k]);const pool=ok.length?ok:VAR[k].filter(v=>bufs[v]);
+  if(!pool.length)return bufs[CLIP[k]];const v=pool[Math.floor(Math.random()*pool.length)];lastVar[k]=v;return bufs[v]}
 
 /* progress: one record per day, kept on this device and in your Claude account */
 let days={},db=null,uid=null;
@@ -649,29 +655,30 @@ function scaleFor(k,p,prev){
 let finder=false;
 function finderTech(){const pat=[];PACES.forEach(b=>{const p=hrvPat(b);for(let k=0;k<Math.round(2*b);k++)pat.push(...p)});return{id:'hrv',name:'HRV pace finder',tech:'Pace finder',pat}}
 function start(){
-  audioUp();master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.9,ac.currentTime);setAmb();
+  audioUp();unplan();master.gain.setValueAtTime(.9,ac.currentTime);setAmb();
   if(padF)padF.frequency.setValueAtTime(200,ac.currentTime);padAt=0;
   lastTech=finder?finderTech():cur();winding=false;$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';
-  loadVox();
+  if(st.vox!=='off'&&voxReady!==st.vox)loadVox().then(()=>{if(running&&!paused)plan((performance.now()-t0)/1000)});
   wake();
   const t=lastTech;cycle=t.pat.reduce((a,p)=>a+p[1],0);paused=false;$('pause').textContent='Pause';
   cycles=finder?1:Math.max(1,Math.round(lenFor(t)*60/cycle));windOn=!finder&&(!!st.wind||t.id==='sleep');total=cycles*cycle;
-  running=true;startAt=performance.now();$('result').hidden=true;lastPhase=-1;breaths=0;document.body.classList.add('run');read.classList.remove('dim');
+  running=true;startAt=performance.now();$('result').hidden=true;lastPhase=-1;breaths=0;firstIn=firstOut=true;lastVar={};planTo=0;document.body.classList.add('run');read.classList.remove('dim');
   t0=performance.now()+LEAD*1000;leadN=-1;word.textContent='Settle in';count.textContent='';
+  padM.gain.setValueAtTime(.2,ac.currentTime);plan(-LEAD);
   raf=requestAnimationFrame(tick);
 }
 function pause(){
-  if(!running||paused)return;paused=true;pAt=performance.now();cancelAnimationFrame(raf);fadeOut();try{vSrc&&vSrc.stop()}catch(e){}
+  if(!running||paused)return;paused=true;pAt=performance.now();cancelAnimationFrame(raf);unplan();fadeOut();try{vSrc&&vSrc.stop()}catch(e){}
   word.textContent='Paused';count.textContent='Tap to resume';$('pause').textContent='Resume';
 }
 function resume(){
-  if(!paused)return;paused=false;leadN=-1;t0+=performance.now()-pAt;setAmb();needWord=true;count.textContent='';$('pause').textContent='Pause';raf=requestAnimationFrame(tick);
+  if(!paused)return;paused=false;leadN=-1;t0+=performance.now()-pAt;setAmb();plan((performance.now()-t0)/1000);needWord=true;count.textContent='';$('pause').textContent='Pause';raf=requestAnimationFrame(tick);
 }
 let resT=0;
 function showResult(h){const r=$('result');r.innerHTML=h;r.hidden=false;clearTimeout(resT);resT=setTimeout(()=>{r.hidden=true},15000);scrollTo({top:0,behavior:'smooth'})}
 function stop(done){
   const el=Math.max(0,((paused?pAt:performance.now())-t0)/1000);paused=false;
-  const counted=running&&(done||el>=20);
+  const counted=running&&(done||el>=20);breaths=breathsAt(Math.min(el,total));unplan(done);
   if(counted)record(breaths,Math.min(el,total),new Date(Date.now()-el*1000));
   if(counted&&st.mood&&moodBefore){st.pend={ts:Date.now(),t:lastTech.id,name:lastTech.name,before:moodBefore};save()}
   const secs=Math.round(Math.min(el,total)),dur=`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
@@ -685,9 +692,40 @@ function stop(done){
   if(wasF&&done)setTimeout(openPace,900);else if(st.pend)setTimeout(()=>openMood('after'),done?900:300);
   $('dim').style.opacity=0;$('dim').classList.remove('on');
   word.textContent='Start';count.textContent='';
-  if(done){chime(293.66,.045);setTimeout(()=>chime(440,.035),700);say('done')}
   showResult(done?`<b>Well done.</b> ${breaths} breaths in ${dur}`:counted?`<b>Ended early.</b> ${breaths} breaths in ${dur}, counted`:`<b>Too short to count.</b> Sessions count after 20 seconds`);
 }
+/* Every cue is written ahead on the audio clock, so sound keeps going with the screen locked. */
+let planned=[],planTo=0,planBase=0,firstIn=true,firstOut=true;
+const windW=()=>Math.min(60,total*.2);
+const fadeAt=e=>windOn?Math.max(0,Math.min(1,(total-e)/windW())):1;
+function phaseAt(e){const t=lastTech,c=((e%cycle)+cycle)%cycle;let acc=0,i=0;for(;i<t.pat.length-1;i++){if(c<acc+t.pat[i][1])break;acc+=t.pat[i][1]}
+  const [k,d]=t.pat[i],p=Math.min(1,(c-acc)/d),prevK=i?t.pat[i-1][0]:t.pat[t.pat.length-1][0],peak=t.pat.some(x=>x[0]==='top')?TOP:HI;
+  return{i,k,d,acc,c,s:scaleFor(k,p,k==='out'?peak:(prevK==='top'?TOP:HI))}}
+function breathsAt(e){const t=lastTech,per=t.pat.filter(x=>x[0]==='in').length;let n=Math.floor(e/cycle)*per,acc=0;const c=e%cycle;for(const [k,d] of t.pat){if(acc>c)break;if(k==='in')n++;acc+=d}return n}
+function holdP(p,t){const v=p.value;p.cancelScheduledValues(0);p.setValueAtTime(v,t)}
+function unplan(keepSrc){if(!keepSrc){planned.forEach(x=>{try{x.stop()}catch(e){}})}planned=[];if(!ac)return;const t=ac.currentTime;[padF.frequency,padM.gain,noiseF.frequency,master.gain].forEach(p=>holdP(p,t))}
+function plan(el0){
+  if(!ac||!running)return;unplan();if(el0<=0)firstIn=firstOut=true;const now=ac.currentTime;planBase=now-el0;
+  const e0=Math.max(0,el0),T=planBase+e0+.02,dt=.05,n=Math.max(2,Math.ceil((total-e0)/dt)+1);
+  const fq=new Float32Array(n),pm=new Float32Array(n),nf=new Float32Array(n);
+  for(let j=0;j<n;j++){const x=Math.max(0,Math.min(1,(phaseAt(Math.min(total,e0+j*dt)).s-LO)/(TOP-LO)));fq[j]=200+600*x;pm[j]=.14+.42*x;nf[j]=200+900*x}
+  const dur=Math.max(.1,(n-1)*dt);
+  try{padF.frequency.setValueCurveAtTime(fq,T,dur);padM.gain.setValueCurveAtTime(pm,T,dur);noiseF.frequency.setValueCurveAtTime(nf,T,dur)}catch(e){}
+  if(windOn){const ws=Math.max(e0,total-windW()),m=Math.max(2,Math.ceil((total-ws)/.1)+1),mg=new Float32Array(m);for(let j=0;j<m;j++){const f=fadeAt(ws+j*.1);mg[j]=.9*f*f}
+    try{master.gain.setValueAtTime(.9*fadeAt(ws)**2,Math.max(T,planBase+ws));master.gain.setValueCurveAtTime(mg,Math.max(T,planBase+ws)+.01,Math.max(.1,(m-1)*.1))}catch(e){}}
+  planTo=e0;topUp(el0);
+}
+function topUp(elNow){
+  if(!ac||!running)return;const t=lastTech,until=Math.min(total,Math.max(0,elNow)+1200);if(planTo>=until&&planTo<total)return;
+  const from=planTo;let c0=Math.floor(from/cycle)*cycle;
+  for(;c0<until;c0+=cycle){let acc=c0;for(let i=0;i<t.pat.length;i++){const [k,d]=t.pat[i],ps=acc;acc+=d;if(ps<from-.001||ps>=until||ps>=total)continue;
+    const at=planBase+ps;if(at<ac.currentTime-.05)continue;const f=fadeAt(ps),loud=!t.lab||i===0||k==='rest';
+    if(loud&&f>.12){chime(PITCH[k],.035*f,at)}
+    if(loud&&f>.12&&st.vox!=='off'){const first=(k==='in'&&firstIn)||(k==='out'&&firstOut);const b=clipFor(k,d,first);if(k==='in')firstIn=false;if(k==='out')firstOut=false;if(b)planned.push(voiceAt(b,at+.04,Math.max(.35,f)))}}}
+  planTo=until;
+  if(planTo>=total&&from<total){const at=planBase+total;chime(293.66,.045,at);chime(440,.035,at+.7);if(st.vox!=='off'&&bufs.done)planned.push(voiceAt(bufs.done,at+.3,1))}
+}
+window.__bdbg=()=>({planned:planned.length,planTo,total,bufs:Object.keys(bufs).join(','),f:padF&&+padF.frequency.value.toFixed(0),m:padM&&+padM.gain.value.toFixed(2),st:ac&&ac.state});
 const LEAD=6;let padAt=0,leadN=-1,windOn=false,finderSeg=0;
 function tick(now){
   if(!running||paused)return;
@@ -695,7 +733,7 @@ function tick(now){
   if(el<0){const n=el<-3?0:Math.ceil(-el);if(n!==leadN){leadN=n;if(n){word.textContent='Ready';count.textContent=n;chime(n===1?PITCH.top:PITCH.rest,.03)}else{word.textContent='Settle in';count.textContent=''}}raf=requestAnimationFrame(tick);return}
   if(el>=total){stop(true);return}
   let fade=1;
-  if(windOn){const W=Math.min(150,total*.4),f=(total-el)/W;if(f<1){fade=Math.max(0,f);winding=true;$('dim').style.opacity=((1-fade)*.92).toFixed(3);if(ac)master.gain.setTargetAtTime(.9*fade*fade,ac.currentTime,.5)}}
+  if(windOn){const f=(total-el)/windW();if(f<1){fade=Math.max(0,f);winding=true;$('dim').style.opacity=((1-fade)*.92).toFixed(3)}}
   const t=lastTech||cur(),c=el%cycle;let acc=0,i=0;
   for(;i<t.pat.length;i++){if(c<acc+t.pat[i][1])break;acc+=t.pat[i][1]}
   const [k,d]=t.pat[i],p=(c-acc)/d;
@@ -706,13 +744,13 @@ function tick(now){
   if(needWord){needWord=false;word.textContent=WORD[k]}
   const phaseId=Math.floor(el/cycle)*1000+i;
   if(phaseId!==lastPhase){
-    lastPhase=phaseId;word.textContent=WORD[k];if(!t.lab||i===0||k==='rest')$('sr').textContent=WORD[k];const loud=!t.lab||i===0||k==='rest';if(fade>.15&&loud)chime(PITCH[k],.035*fade);if(fade>.5&&loud)say(k);
+    lastPhase=phaseId;word.textContent=WORD[k];if(!t.lab||i===0||k==='rest')$('sr').textContent=WORD[k];
     if(k==='in')breaths++;
     if(fade>.3&&k!=='hold'&&k!=='rest'){const rp=document.createElement('div');rp.className='rip';rp.style.setProperty('--s',s.toFixed(2));$('stage').appendChild(rp);setTimeout(()=>rp.remove(),2700)}
     if(st.vib&&canVib){try{navigator.vibrate(k==='in'||k==='top'?[60,80,60]:k==='out'?[200]:[30])}catch(e){}}
   }
   count.textContent=t.lab&&k!=='rest'?`${Math.floor(i/2)+1} of 30`:Math.ceil(d-(c-acc));
-  if(ac){const f=200+(s-LO)/(TOP-LO)*900;noiseF.frequency.setTargetAtTime(f,ac.currentTime,.15);if(now-padAt>90){padAt=now;const x=Math.max(0,Math.min(1,(s-LO)/(TOP-LO)));padF.frequency.setTargetAtTime(200+600*x,ac.currentTime,.1);if(st.amb==='drone'||st.amb==='both')padG.gain.setTargetAtTime(.08+.24*x,ac.currentTime,.1)}}
+  if(now-padAt>1000){padAt=now;topUp(el)}
   const left=Math.ceil(total-el),m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
   $('status').textContent=(finder?`Pace ${PACES[Math.min(4,Math.floor(el/120))]} a minute · `:'')+`${m}:${sec} left`;
   if(finder){const sg=Math.min(4,Math.floor(el/120));if(sg!==finderSeg){finderSeg=sg;if(sg)$('sr').textContent=`Now ${PACES[sg]} breaths a minute`}}
@@ -749,7 +787,7 @@ $('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){wake();audioUp()}});
 document.addEventListener('pointerdown',()=>{if(ac&&running)audioUp()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!running){try{$('unmute').pause()}catch(e){}if(ac&&ac.state==='running')ac.suspend().catch(()=>{})}
-  if(document.visibilityState==='visible'){drawStats();if(running&&ac)kick()}});
+  if(document.visibilityState==='visible'){drawStats();if(running&&ac){kick();if(!paused)setTimeout(()=>{if(running&&!paused)plan((performance.now()-t0)/1000)},300)}}});
 }
 </script>
 <script>if("serviceWorker" in navigator){const n=navigator.serviceWorker;let had=!!n.controller,done=false;
