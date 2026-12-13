@@ -252,27 +252,27 @@ body:not(.run) .show-run{display:none}
 {
 const HV=[];for(let i=0;i<30;i++)HV.push(['in',1.6],['out',1.2]);HV.push(['rest',15]);
 const T=[
- {id:'calm',one:'Slow, even breaths through the nose. The best tested pace for a calmer nervous system.',name:'Calm',tech:'Resonance breathing',pat:[['in',5.5],['out',5.5]],
-  why:'Slow, even breaths, about 5.5 a minute, in and out through the nose. Of the paces tested, this one raised heart rate variability (a sign of a calmer nervous system) the most.',
-  ev:'Lin and colleagues, 2014, International Journal of Psychophysiology. Backed by Marchant and colleagues, 2025: 6 breaths a minute beat box and 4 7 8 breathing.'},
+ {id:'calm',one:'Slow, even breaths through the nose. Reliably raises heart rate variability; feeling calmer is a smaller, less certain effect.',name:'Calm',tech:'Resonance breathing',pat:[['in',5.5],['out',5.5]],
+  why:'About 5.5 breaths a minute, in and out through the nose. In lab studies this pace raised heart rate variability more than box or 4 7 8 breathing. In the largest placebo controlled trial (400 people, 4 weeks) it eased stress no more than slow, steady breathing at 12 a minute, so calm, regular practice may matter more than the exact count.',
+  ev:'Lin and colleagues, 2014, International Journal of Psychophysiology (47 students, small lab study). Marchant and colleagues, 2025: beat box and 4 7 8 breathing on heart rate variability, not on mood. Fincham and colleagues, 2023, Scientific Reports: no better than a 12 a minute control.'},
  {id:'stress',one:'A double breath in, then a long sigh out. Five minutes a day.',name:'Stress',tech:'Cyclic sighing',pat:[['in',2.5],['top',1.2],['out',6]],
   why:'In through the nose, then a second short sip in to fill right up, then a long, slow breath out through the mouth. Five minutes a day.',
-  ev:'Balban and colleagues, 2023, Cell Reports Medicine (Stanford trial, 108 people, one month). It lifted mood the most of the four practices tested and slowed resting breathing.'},
- {id:'anxiety',one:'Six slow breaths a minute. The slow pace is what settles you.',name:'Anxiety',tech:'Slow breathing',pat:[['in',4],['out',6]],
-  why:'Six breaths a minute, with a slightly longer out breath. The slow pace is what the research backs. A longer out breath feels settling, but trials found it adds little on its own.',
-  ev:'Zaccaro and colleagues, 2018 review: slow breathing reduced anxiety. Birdee and colleagues, 2023: 12 weeks cut anxiety whether or not the out breath was longer.'},
- {id:'sleep',one:'Do this in bed, for 15 to 20 minutes.',name:'Sleep',tech:'Slow breathing before bed',pat:[['in',4.5],['out',5.5]],
-  why:'The exact pattern from a sleep study: in for 4.5, out for 5.5, for 15 to 20 minutes in bed. Set the length to 15 or 20 minutes.',
-  ev:'Laborde and colleagues, 2019: 15 minutes each evening for 30 days improved sleep quality. Tsai and colleagues, 2015: 20 minutes before bed helped people with insomnia fall asleep faster.'},
+  ev:'Balban and colleagues, 2023, Cell Reports Medicine (108 mostly student volunteers, one month). Cyclic sighing was the only practice that lifted mood significantly more than mindfulness, and it slowed resting breathing. Anxiety fell about equally in every group. One study; it needs repeating.'},
+ {id:'anxiety',one:'Six slow breaths a minute, with a slightly longer out breath. If focusing on your breath makes you more anxious, stop.',name:'Anxiety',tech:'Slow breathing',pat:[['in',4],['out',6]],
+  why:'In for 4, out for 6. Short sessions lowered anxiety in small lab studies. Over weeks the gains are modest, and one large trial found slow breathing did no better than steady breathing at a normal pace. Making the out breath longer adds little.',
+  ev:'Fincham and colleagues, 2023, Scientific Reports review of trials: breathwork reduced anxiety by a small amount. Magnon and colleagues, 2021: one 5 minute session lowered anxiety (no control group). Birdee and colleagues, 2023: a longer out breath made no difference.'},
+ {id:'sleep',one:'In bed, for 15 minutes. In through the nose, out through softly pursed lips.',name:'Sleep',tech:'Slow breathing before bed',pat:[['in',4.5],['out',5.5]],
+  why:'In for 4.5 through the nose, out for 5.5 through softly pursed lips, for 15 minutes as you settle. Every night for a month, this improved how well students said they slept. A sleep lab study of one evening found no change in how fast people fell asleep, so treat it as a wind down, not a sleep aid.',
+  ev:'Laborde and colleagues, 2019, Journal of Clinical Medicine (64 students, 30 nights, self rated sleep). Tsai and colleagues, 2015, Psychophysiology (14 people with insomnia, small). Kuula and colleagues, 2020: no change in measured sleep.'},
  {id:'focus',one:'Four equal sides. Never strain on the holds.',name:'Focus',tech:'Box breathing',pat:[['in',4],['hold',4],['out',4],['rest',4]],
   why:'In, hold, out, hold, four seconds each. If 4 feels easy, make your own at 5 or 6 seconds. Never strain on the holds.',
-  ev:'Balban and colleagues, 2023: box breathing lowered anxiety and lifted mood. Honest note: no trial has tested it for focus directly.'},
- {id:'energy',one:'Sit or lie down. Never in water, driving or standing. Skip if pregnant, or with epilepsy or heart problems.',name:'Energy',len:5,lab:'30 + hold',tech:'Cyclic hyperventilation',pat:HV,
-  why:'30 deep breaths in through the nose, letting each one fall out. Then breathe out fully and hold empty for 15 seconds. Three rounds. Sit or lie down. Never in water, while driving or standing. Skip it if pregnant, or if you have epilepsy or heart problems.',
-  ev:'Balban and colleagues, 2023: this lifted mood, including feeling alert and active, though less than cyclic sighing.'},
+  ev:'Balban and colleagues, 2023: mood and anxiety improved, but no more than with mindfulness. Riedl and colleagues, 2026 (pilot, 47 students): one minute of box breathing led to fewer errors on an attention test but slower reactions. Evidence for focus is thin.'},
+ {id:'energy',one:'Sit or lie down. Never in or near water, driving or standing. Skip if pregnant, or if you have epilepsy, heart problems, panic attacks, fainting spells, glaucoma or high blood pressure.',name:'Energy',len:5,lab:'30 + hold',tech:'Cyclic hyperventilation',pat:HV,
+  why:'30 deep breaths in through the nose, letting each one fall out. Then breathe out fully and hold empty for 15 seconds. Three rounds. Tingling and light headedness are common. If you feel faint, see spots or feel panicky, stop and breathe normally. Never stretch the hold, and never do this before swimming or diving.',
+  ev:'Balban and colleagues, 2023: mood rose about as much as with the other breathing practices, but not significantly more than mindfulness. No trial has shown it boosts energy.'},
  {id:'reset',one:'The Stress pattern, shortened to one minute.',name:'Quick reset',len:1,tech:'Cyclic sighing, one minute',pat:[['in',2],['top',1],['out',6]],
   why:'The Stress pattern, shortened for when you only have a minute.',
-  ev:'Honest note: the five minute daily version is what was tested (Balban, 2023). A one minute version has not been studied on its own.'}
+  ev:'Riedl and colleagues, 2026, Anxiety, Stress and Coping: in a small pilot with students, one minute of cyclic sighing eased anxiety more than doing nothing, and box breathing worked as well. The 5 minute daily version comes from Balban, 2023.'}
 ];
 const WORD={in:'In',top:'In again',hold:'Hold',rest:'Hold',out:'Out'};
 const $=id=>document.getElementById(id);
