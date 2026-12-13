@@ -122,6 +122,18 @@ html.lock,html.lock body{overflow:hidden}
 .sheet h2{margin:0 0 4px;font-size:24px;line-height:1.15}
 .sheet p{margin:0 0 14px;color:var(--soft);font-size:15px}
 .moods{display:grid;gap:8px}
+.sheet.low{place-items:end center;padding:0;background:rgba(4,16,20,.35);backdrop-filter:none;-webkit-backdrop-filter:none}
+.sheet.low>div{width:min(100%,480px);border-radius:22px 22px 0 0;padding:18px 20px max(18px,env(safe-area-inset-bottom));border-bottom:0;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet.low h2{font-size:19px}
+.sheet.low p{margin:0 0 12px;font-size:14px}
+.sheet.low .moods{grid-template-columns:repeat(5,1fr);gap:10px}
+.sheet.low .moods button{min-height:0;aspect-ratio:1;border-radius:50%;padding:0;justify-content:center;font:800 19px Manrope,sans-serif}
+.sheet.low .moods button:active{background:var(--orb);color:#0b2630}
+.mends{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin:6px 4px 0}
+.mlinks{display:flex;justify-content:space-between;margin-top:10px}
+.link{background:none;border:0;color:var(--soft);font:700 15px Manrope,sans-serif;padding:10px 4px;cursor:pointer;min-height:44px}
+.link[hidden]{display:none}
 .moods button,.ghost{min-height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px Manrope,sans-serif;cursor:pointer;text-align:start;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
 .moods button i{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
 .ghost{justify-content:center;width:100%;margin-top:10px;background:none;color:var(--soft)}
@@ -135,6 +147,28 @@ html.lock,html.lock body{overflow:hidden}
 .save{background:var(--orb);color:#0b2630}.cancel{background:rgba(255,255,255,.08);color:var(--ink)}
 .del{margin-top:8px;background:none;border:1px solid var(--line);color:var(--soft);border-radius:12px;min-height:40px;padding:0 14px;font:600 14px Manrope,sans-serif;cursor:pointer}
 .works{margin-top:22px}
+h1{font-size:26px;margin:4px 0 2px}
+.streak{font-size:13px;padding:3px 10px}
+.chips{margin-top:8px;align-items:stretch;padding:0 34px 0 18px;scroll-padding:0 18px}
+.card{flex:0 0 calc(100% - 16px);height:116px;padding:14px 16px;border-radius:18px;gap:2px;overflow:hidden;scroll-snap-align:start}
+.card h2{font-size:24px;display:flex;align-items:baseline;gap:10px;justify-content:flex-start}
+.card h2 .pat{font-size:14px}
+.card .one{font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .why{margin-top:auto;padding:2px 0;font-size:14px}
+.card.open{height:auto}
+.card.open .one{-webkit-line-clamp:unset;display:block}
+.card .warn{color:var(--acc);font-weight:700}
+.dots{margin-top:6px}.dots button{height:14px}.dots button i{width:6px;height:6px}
+.lens{margin-top:10px}.lens button,.lens .fixed{min-height:36px;border-radius:18px}
+.stage{min-height:0;flex:1 1 280px;margin:0}
+body:not(.run) .ring{width:min(74vw,280px)}
+.orb{width:min(64vw,260px)}
+.opts summary{min-height:48px}
+.prog{margin-top:16px}.prog h2{display:none}
+.stats{display:flex;gap:14px;margin:0;flex-wrap:wrap}
+.stats div{background:none;border:0;padding:0}
+.stats b{display:inline;font-size:20px}.stats span{font-size:13px;margin-left:4px}
+.week{margin:8px 4px 0}.week i{width:9px;height:9px}.week span{font-size:11px}
 .safe{margin:6px 0 14px;padding-left:20px;display:grid;gap:8px;color:var(--ink);font-size:15px}
 .mk{min-height:44px;padding:0 18px;border-radius:14px;border:0;background:var(--orb);color:#0b2630;font:700 15px Manrope,sans-serif;cursor:pointer}
 .mk.wide{width:100%;margin-top:0;min-height:50px;font-size:16px}
@@ -262,12 +296,12 @@ body:not(.run) .show-run{display:none}
   <button class="mk wide" id="sOk" type="button">Got it</button>
   <button class="ghost" id="sBack" type="button">Back</button>
 </div></div>
-<div class="sheet" id="mood" role="dialog" aria-modal="true" aria-labelledby="mT"><div>
+<div class="sheet low" id="mood" role="dialog" aria-modal="true" aria-labelledby="mT"><div>
   <h2 id="mT">How do you feel right now?</h2>
-  <p id="mP">A quick check so you can see what helps.</p>
+  <p id="mP">Tap a number.</p>
   <div class="moods" id="mList"></div>
-  <button class="ghost" id="mSkip" type="button">Skip</button>
-  <button class="ghost" id="mBack" type="button">Back</button>
+  <div class="mends"><span>Tense</span><span>Calm</span></div>
+  <div class="mlinks"><button class="link" id="mBack" type="button">Back</button><button class="link" id="mSkip" type="button">Skip</button></div>
 </div></div>
 
 <script>
@@ -289,8 +323,8 @@ const T=[
  {id:'focus',one:'Four equal sides. Never strain on the holds.',name:'Focus',tech:'Box breathing',pat:[['in',4],['hold',4],['out',4],['rest',4]],
   why:'In, hold, out, hold, four seconds each. If 4 feels easy, make your own at 5 or 6 seconds. Never strain on the holds.',
   ev:'Balban and colleagues, 2023: mood and anxiety improved, but no more than with mindfulness. Riedl and colleagues, 2026 (pilot, 47 students): one minute of box breathing led to fewer errors on an attention test but slower reactions. Evidence for focus is thin.'},
- {id:'energy',one:'Sit or lie down. Never in or near water, driving or standing. Skip if pregnant, or if you have epilepsy, heart problems, panic attacks, fainting spells, glaucoma or high blood pressure.',name:'Energy',len:5,lab:'30 + hold',tech:'Cyclic hyperventilation',pat:HV,
-  why:'30 deep breaths in through the nose, letting each one fall out. Then breathe out fully and hold empty for 15 seconds. Three rounds. Tingling and light headedness are common. If you feel faint, see spots or feel panicky, stop and breathe normally. Never stretch the hold, and never do this before swimming or diving.',
+ {id:'energy',warn:1,one:'Sit or lie down. Read safety first.',name:'Energy',len:5,lab:'30 + hold',tech:'Cyclic hyperventilation',pat:HV,
+  why:'30 deep breaths in through the nose, letting each one fall out. Then breathe out fully and hold empty for 15 seconds. Three rounds. Sit or lie down. Never in or near water, driving or standing. Skip it if you are pregnant, or have epilepsy, heart problems, panic attacks, fainting spells, glaucoma or high blood pressure. Tingling and light headedness are common. If you feel faint, see spots or feel panicky, stop and breathe normally. Never stretch the hold, and never do this before swimming or diving.',
   ev:'Balban and colleagues, 2023: mood rose about as much as with the other breathing practices, but not significantly more than mindfulness. No trial has shown it boosts energy.'},
  {id:'reset',one:'The Stress pattern, shortened to one minute.',name:'Quick reset',len:1,tech:'Cyclic sighing, one minute',pat:[['in',2],['top',1],['out',6]],
   why:'The Stress pattern, shortened for when you only have a minute.',
@@ -314,7 +348,7 @@ let cards=[],scT=0;
 function drawChips(){
   const L=allT();cards=L.map(t=>t.id).concat('new');
   const PL=t=>t.lab?'30 breaths · Hold 15':t.pat.map(([k,d])=>({in:'In',top:'Top up',hold:'Hold',rest:'Hold',out:'Out'}[k]||k)+' '+d).join(' · ');
-  $('chips').innerHTML=L.map(t=>`<article class="card" data-id="${esc(t.id)}" aria-label="${esc(t.name)}"><h2>${esc(t.name)}</h2><div class="pat">${esc(PL(t))}</div><p class="one">${esc(t.one||t.why)}</p>${t.custom?'':`<button class="why" type="button" aria-expanded="false">Why this works</button><div class="more"><b>${esc(t.tech)}</b><p>${esc(t.why)}</p>${t.ev?`<div class="ev">${esc(t.ev)}</div>`:''}</div>`}</article>`).join('')
+  $('chips').innerHTML=L.map(t=>`<article class="card" data-id="${esc(t.id)}" aria-label="${esc(t.name)}"><h2>${esc(t.name)}<span class="pat">${esc(PL(t))}</span></h2><p class="one${t.warn?' warn':''}">${esc(t.one||t.why)}</p>${t.custom?'':`<button class="why" type="button" aria-expanded="false">Why this works</button><div class="more"><b>${esc(t.tech)}</b><p>${esc(t.why)}</p>${t.ev?`<div class="ev">${esc(t.ev)}</div>`:''}</div>`}</article>`).join('')
     +`<article class="card" data-id="new" aria-label="Custom"><h2>Your own</h2><p class="one">Set your own in, hold and out times and save it here.</p><button class="mk" type="button" id="cMake">Make a pattern</button></article>`;
   $('dots').innerHTML=cards.map((id,i)=>`<button type="button" data-i="${i}" aria-label="${id==='new'?'Custom':esc(allT()[i].name)}"><i></i></button>`).join('');
   goTo(Math.max(0,cards.indexOf(st.t)),false);theme();
@@ -330,7 +364,7 @@ $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 function step(d){if(running)return;const c=$('chips');const i=Math.round(c.scrollLeft/(c.firstElementChild.offsetWidth+12));const n=Math.min(cards.length-1,Math.max(0,i+d));goTo(n,true);pick(n)}
 function drawLens(){const t=cur(),L=$('lens');
   if(cards[Math.round($('chips').scrollLeft/(($('chips').firstElementChild?.offsetWidth||1)+12))]==='new'){L.innerHTML='';return}
-  if(t.len){L.innerHTML=`<span class="fixed">${t.lab?'3 rounds, about 5 minutes':t.len+' minute'}, set by the method</span>`;return}
+  if(t.len){L.innerHTML=`<span class="fixed">${t.lab?'3 rounds · about 5 min':t.len+' min · fixed'}</span>`;return}
   L.innerHTML=[1,3,5,10,15,20].map(v=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(st.len)}">${v} min</button>`).join('')}
 $('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.len=b.dataset.v;$('len').value=st.len;save();drawLens()});
 function theme(){
@@ -392,13 +426,19 @@ const send=(node,dry,wet)=>{const d=ac.createGain(),w=ac.createGain();d.gain.val
    A looping silent <audio> element started inside the tap, plus audioSession 'playback', makes it play as media. */
 function unmute(){const u=$('unmute');try{u.volume=0.01;if(u.paused){const p=u.play();p&&p.catch&&p.catch(()=>{})}}catch(e){}}
 function audioUp(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
-  unmute();try{initAudio();if(ac.state!=='running')ac.resume();loadVox()}catch(e){}}
+  unmute();try{initAudio();if(ac.state!=='running')ac.resume().catch(()=>{});loadVox()}catch(e){}}
+/* iPhone can interrupt Web Audio the moment the media track starts or after a call or alert: bring it straight back */
+function keepAlive(){if(!ac||!running)return;if(ac.state!=='running')ac.resume().catch(()=>{});const u=$('unmute');if(u.paused)u.play().catch(()=>{})}
+$('unmute').addEventListener('playing',()=>setTimeout(keepAlive,60));
+$('unmute').addEventListener('pause',()=>{if(running)setTimeout(keepAlive,120)});
+setInterval(keepAlive,1000);
 function initAudio(){
   if(ac)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   ac=new (window.AudioContext||window.webkitAudioContext)();
   master=ac.createGain();master.gain.value=.9;
   master.connect(ac.destination);
+  ac.onstatechange=()=>{if(running&&ac.state!=='running')setTimeout(keepAlive,50)};
   /* one shared room so voice, drone and chimes sound like the same space */
   const L=ac.sampleRate*3.2,ir=ac.createBuffer(2,L,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<L;i++){y+=.12*((Math.random()*2-1)-y);d[i]=y*Math.exp(-i/(ac.sampleRate*.85))*3}}
@@ -504,8 +544,8 @@ function openMood(ph){
   document.documentElement.classList.add('lock');$('mBack').hidden=ph!=='before';$('mood').dataset.ph=ph;
   moodPhase=ph;
   $('mT').textContent=ph==='before'?'How do you feel right now?':'And how do you feel now?';
-  $('mP').textContent=ph==='before'?'A quick check so you can see what helps.':'Compare with before you started.';
-  $('mList').innerHTML=MOODS.map((m,i)=>`<button type="button" data-v="${i+1}">${m}<i>${i+1}</i></button>`).join('');
+  $('mP').textContent=ph==='before'?'Tap a number, or skip.':'Compare with before you started.';
+  $('mList').innerHTML=MOODS.map((m,i)=>`<button type="button" data-v="${i+1}" aria-label="${m}">${i+1}</button>`).join('');
   $('mSkip').textContent=ph==='before'?'Skip and start':'Skip';
   $('mood').classList.add('on');
 }
