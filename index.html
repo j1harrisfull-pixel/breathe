@@ -189,6 +189,12 @@ body:not(.run) .ring{width:min(74vw,280px)}
 .lens{display:flex;gap:6px;justify-content:center;margin-top:10px}
 .lens button{flex:1 1 0;min-height:40px;padding:0 4px;white-space:nowrap;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer}
 .lens button[aria-pressed=true]{background:var(--orb);border-color:var(--orb);color:#0b2630}
+.lens .st{flex:0 0 44px;font-size:20px}.lens .ok{flex:0 0 auto;padding:0 16px;background:var(--orb);border-color:var(--orb);color:#0b2630}
+.lens .cl{display:flex;align-items:center;gap:6px;font:700 14px Manrope,sans-serif;color:var(--soft)}
+.lens .cl input::-webkit-inner-spin-button,.lens .cl input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lens .cl input{-moz-appearance:textfield;appearance:textfield;width:64px;min-height:40px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:700 17px Manrope,sans-serif;text-align:center}
+.sheet.low #pList button{font-size:16px}.sheet.low #pList button[aria-pressed=true]{background:var(--orb);color:#0b2630}
+.card .find{margin:2px 0 6px;min-height:38px;font-size:14px}
 .lens .fixed{font-size:14px;color:var(--soft);min-height:40px;display:grid;place-items:center}
 .result{margin:10px 0 0;text-align:center;font-size:16px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .result b{color:var(--acc)}
@@ -300,6 +306,13 @@ body:not(.run) .show-run{display:none}
   <button class="mk wide" id="sOk" type="button">Got it</button>
   <button class="ghost" id="sBack" type="button">Back</button>
 </div></div>
+<div class="sheet low" id="pace" role="dialog" aria-modal="true" aria-labelledby="pT"><div>
+  <h2 id="pT">Which pace felt smoothest?</h2>
+  <p>Breaths a minute. Pick the one that felt easy and even, not forced. HRV will use it.</p>
+  <div class="moods" id="pList"></div>
+  <div class="mends"><span>Faster</span><span>Slower</span></div>
+  <div class="mlinks"><button class="link" id="pSkip" type="button">Keep current pace</button></div>
+</div></div>
 <div class="sheet low" id="mood" role="dialog" aria-modal="true" aria-labelledby="mT"><div>
   <h2 id="mT">How do you feel right now?</h2>
   <p id="mP">Tap a number.</p>
@@ -315,6 +328,9 @@ const T=[
  {id:'calm',one:'Slow, even breaths through the nose. Reliably raises heart rate variability.',name:'Calm',tech:'Resonance breathing',pat:[['in',5.5],['out',5.5]],
   why:'About 5.5 breaths a minute, in and out through the nose. In lab studies this pace raised heart rate variability more than box or 4 7 8 breathing. In the largest placebo controlled trial (400 people, 4 weeks) it eased stress no more than slow, steady breathing at 12 a minute, so calm, regular practice may matter more than the exact count.',
   ev:'Lin and colleagues, 2014, International Journal of Psychophysiology (47 students, small lab study). Marchant and colleagues, 2025: beat box and 4 7 8 breathing on heart rate variability, not on mood. Fincham and colleagues, 2023, Scientific Reports: no better than a 12 a minute control.'},
+ {id:'hrv',finder:1,one:'Six breaths a minute, 10 to 20 minutes a day. Or find the pace that suits you.',name:'HRV',tech:'Coherent breathing',get pat(){return hrvPat(st.hrv||6)},
+  why:'Breathing at about six breaths a minute makes your heart rate rise and fall in step with each breath, and that swing is what lifts heart rate variability (HRV). Trials used 10 to 20 minutes a day for several weeks. The pace finder takes you from 6.5 down to 4.5 breaths a minute, two minutes at each, and saves the one that felt smoothest. Without a heart sensor it cannot measure your true resonance pace, and that pace shifts from week to week in most people, so six a minute is a sound default. To track results, watch the HRV figure your Apple Watch records in the Health app over a few weeks.',
+  ev:'Laborde and colleagues, 2022, Neuroscience and Biobehavioral Reviews: across 223 studies, slow breathing raised HRV during practice, after one session and after weeks. Lehrer and colleagues, 2020: HRV biofeedback brought small to moderate benefits across 58 trials, most for anxiety and low mood. Shaffer and Meehan, 2020: the pace finding method. Capdevila and colleagues, 2021: personal pace changed within a week in two thirds of people. Fincham and colleagues, 2023: for stress, no better than breathing at 12 a minute.'},
  {id:'stress',one:'A double breath in, then a long sigh out. Five minutes a day.',name:'Stress',tech:'Cyclic sighing',pat:[['in',2.5],['top',1.2],['out',6]],
   why:'In through the nose, then a second short sip in to fill right up, then a long, slow breath out through the mouth. Five minutes a day.',
   ev:'Balban and colleagues, 2023, Cell Reports Medicine (108 mostly student volunteers, one month). Cyclic sighing was the only practice that lifted mood significantly more than mindfulness, and it slowed resting breathing. Anxiety fell about equally in every group. One study; it needs repeating.'},
@@ -334,6 +350,8 @@ const T=[
   why:'The Stress pattern, shortened for when you only have a minute.',
   ev:'Riedl and colleagues, 2026, Anxiety, Stress and Coping: in a small pilot with students, one minute of cyclic sighing eased anxiety more than doing nothing, and box breathing worked as well. The 5 minute daily version comes from Balban, 2023.'}
 ];
+const PACES=[6.5,6,5.5,5,4.5];
+function hrvPat(b){const h=Math.round(300/b)/10;return[['in',h],['out',h]]}
 const WORD={in:'In',top:'In again',hold:'Hold',rest:'Hold',out:'Out'};
 const $=id=>document.getElementById(id);
 let st={t:'calm',len:'5',amb:'ocean',tone:true,vox:'f',vib:false,mood:true,wind:false,custom:[]};
@@ -354,7 +372,7 @@ let cards=[],scT=0;
 function drawChips(){
   const L=allT();cards=L.map(t=>t.id).concat('new');
   const PL=t=>t.lab?'30 breaths · Hold 15':t.pat.map(([k,d])=>({in:'In',top:'Top up',hold:'Hold',rest:'Hold',out:'Out'}[k]||k)+' '+d).join(' · ');
-  $('chips').innerHTML=L.map(t=>`<article class="card" data-id="${esc(t.id)}" aria-label="${esc(t.name)}"><h2>${esc(t.name)}<span class="pat">${esc(PL(t))}</span></h2><p class="one${t.warn?' warn':''}">${esc(t.one||t.why)}</p>${t.custom?'':`<button class="why" type="button" aria-expanded="false">Why this works</button><div class="more"><b>${esc(t.tech)}</b><p>${esc(t.why)}</p>${t.ev?`<div class="ev">${esc(t.ev)}</div>`:''}</div>`}</article>`).join('')
+  $('chips').innerHTML=L.map(t=>`<article class="card" data-id="${esc(t.id)}" aria-label="${esc(t.name)}"><h2>${esc(t.name)}<span class="pat">${esc(PL(t))}</span></h2><p class="one${t.warn?' warn':''}">${esc(t.one||t.why)}</p>${t.finder?`<button class="mk find" type="button" id="hFind">Find my pace · 10 min</button>`:''}${t.custom?'':`<button class="why" type="button" aria-expanded="false">Why this works</button><div class="more"><b>${esc(t.tech)}</b><p>${esc(t.why)}</p>${t.ev?`<div class="ev">${esc(t.ev)}</div>`:''}</div>`}</article>`).join('')
     +`<article class="card" data-id="new" aria-label="Custom"><h2>Your own</h2><p class="one">Set your own in, hold and out times and save it here.</p><button class="mk" type="button" id="cMake">Make a pattern</button></article>`;
   $('dots').innerHTML=cards.map((id,i)=>`<button type="button" data-i="${i}" aria-label="${id==='new'?'Custom':esc(allT()[i].name)}"><i></i></button>`).join('');
   goTo(Math.max(0,cards.indexOf(st.t)),false);theme();
@@ -362,26 +380,36 @@ function drawChips(){
 let prog=0;
 function goTo(i,smooth){const c=$('chips');prog=smooth?Date.now()+700:0;c.scrollTo({left:i*(c.firstElementChild.offsetWidth+12),behavior:smooth?'smooth':'instant'});clearTimeout(scT);paintDots(i)}
 function paintDots(i){[...$('dots').children].forEach((b,k)=>b.setAttribute('aria-current',k===i))}
-function pick(i){const id=cards[i];paintDots(i);if(id==='new'){drawLens();return}if(!id||id===st.t)return;
+function pick(i){const id=cards[i];paintDots(i);if(id!==st.t)lenEdit=false;if(id==='new'){drawLens();return}if(!id||id===st.t)return;
   $('edit').classList.remove('on');$('tech').hidden=false;
   st.t=id;save();paintTogs();theme();$('len').disabled=!!cur().len}
 $('chips').addEventListener('scroll',()=>{const c=$('chips');const w=c.firstElementChild.offsetWidth+12;const i=Math.round(c.scrollLeft/w);if(Date.now()>prog)pick(i);clearTimeout(scT);scT=setTimeout(()=>{prog=0;pick(Math.round(c.scrollLeft/w))},120)},{passive:true});
 $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;goTo(i,true);pick(i)});
 function step(d){if(running)return;const c=$('chips');const i=Math.round(c.scrollLeft/(c.firstElementChild.offsetWidth+12));const n=Math.min(cards.length-1,Math.max(0,i+d));goTo(n,true);pick(n)}
-const lenFor=t=>t.len||(st.lens&&st.lens[t.id])||(t.id==='sleep'?15:+st.len);
+const lenFor=t=>t.len||(st.lens&&+st.lens[t.id])||(t.id==='sleep'?15:t.id==='hrv'?10:+st.len||5);
+const PRE=[3,5,10,15,20];let lenEdit=false;
 function drawLens(){const t=cur(),L=$('lens');
   if(cards[Math.round($('chips').scrollLeft/(($('chips').firstElementChild?.offsetWidth||1)+12))]==='new'){L.innerHTML='';return}
   if(t.len){L.innerHTML=`<span class="fixed">${t.lab?'3 rounds · about 5 min':t.len+' min · fixed'}</span>`;return}
-  L.innerHTML=[1,3,5,10,15,20].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===+lenFor(t)}">${v} min</button>`).join('')}
-$('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=cur();if(t.id==='sleep'){st.lens=st.lens||{};st.lens.sleep=+b.dataset.v}else st.len=b.dataset.v;$('len').value=b.dataset.v;save();drawLens()});
+  const n=+lenFor(t);
+  if(lenEdit){L.innerHTML=`<button type="button" class="st" data-d="-1" aria-label="One minute less">−</button><label class="cl"><input id="lenIn" type="number" inputmode="numeric" min="1" max="90" step="1" value="${n}" aria-label="Minutes"> min</label><button type="button" class="st" data-d="1" aria-label="One minute more">+</button><button type="button" class="ok" data-set="1">Done</button>`;return}
+  const own=!PRE.includes(n);
+  L.innerHTML=PRE.map(v=>`<button type="button" data-v="${v}" aria-label="${v} minutes" aria-pressed="${v===n}">${v}</button>`).join('')+`<button type="button" data-c="1" aria-pressed="${own}">${own?n+' min ✎':'Custom'}</button>`}
+function setLen(v){const t=cur();v=Math.min(90,Math.max(1,Math.round(+v)||1));st.lens=st.lens||{};st.lens[t.id]=v;$('len').value=v;save()}
+$('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.c){lenEdit=true;drawLens();const i=$('lenIn');i&&i.focus();i&&i.select();return}
+  if(b.dataset.d){const i=$('lenIn');i.value=Math.min(90,Math.max(1,(+i.value||1)+ +b.dataset.d));return}
+  if(b.dataset.set){setLen($('lenIn').value);lenEdit=false;drawLens();return}
+  setLen(b.dataset.v);drawLens()});
+$('lens').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lenIn'){e.preventDefault();setLen(e.target.value);lenEdit=false;drawLens()}});
 function theme(){
   const t=cur();drawLens();
   const P={calm:['#f3fffc','#bfe9e1','#5fb5ad','#2f7f7b'],stress:['#f2fff6','#bdebcf','#5fb88a','#2e7d57'],anxiety:['#f1f8ff','#b9d9f7','#5a98d8','#2a5f9c'],
-    sleep:['#f6f3ff','#d3c9f5','#8e7fd6','#54479c'],focus:['#fbfdff','#d9e2ee','#8fa3bd','#566b88'],energy:['#fff7ef','#ffd3b0','#f0965c','#b3582a'],reset:['#fff8f6','#f7cfd6','#e08a9c','#a04e63']};
+    sleep:['#f6f3ff','#d3c9f5','#8e7fd6','#54479c'],focus:['#fbfdff','#d9e2ee','#8fa3bd','#566b88'],energy:['#fff7ef','#ffd3b0','#f0965c','#b3582a'],reset:['#fff8f6','#f7cfd6','#e08a9c','#a04e63'],hrv:['#fff3f2','#ffc6c2','#ea6a6c','#a6303a']};
   const c=P[t.id]||P.calm;c.forEach((v,i)=>$('stage').style.setProperty('--o'+(i+1),v));
   /* whole screen follows the technique: glow, ground, shadow, accent */
   const B={calm:['#123a46','#0b2630','#071a21','#ff9a76'],stress:['#143f31','#0b2a20','#061a14','#ffb27a'],anxiety:['#12365f','#0a2140','#06152a','#ffa98a'],
-    sleep:['#28204d','#171333','#0d0b20','#f2b6d8'],focus:['#2a3442','#171e29','#0d1219','#ffc46b'],energy:['#4a2614','#2e170c','#1c0e07','#ffd166'],reset:['#4a1f2e','#2e121c','#1c0a11','#ffd9a0']};
+    sleep:['#28204d','#171333','#0d0b20','#f2b6d8'],focus:['#2a3442','#171e29','#0d1219','#ffc46b'],energy:['#4a2614','#2e170c','#1c0e07','#ffd166'],reset:['#4a1f2e','#2e121c','#1c0a11','#ffd9a0'],hrv:['#55161b','#350c11','#200609','#ffe0a0']};
   const b=B[t.id]||B.calm,R=document.documentElement.style;
   R.setProperty('--glow',b[0]);R.setProperty('--bg',b[1]);R.setProperty('--deep',b[2]);R.setProperty('--acc',b[3]);R.setProperty('--orb',c[1]);
   {const g=`radial-gradient(120% 80% at 50% 30%,${b[0]} 0%,${b[1]} 45%,${b[2]} 100%)`,W=$('bgA'),last=W.lastElementChild;if(!last||last.dataset.g!==g){const n=document.createElement('div');n.className='bgl';n.dataset.g=g;n.style.background=g;W.appendChild(n);if(last){n.offsetWidth;}n.classList.add('on');setTimeout(()=>{while(W.firstElementChild&&W.firstElementChild!==n&&W.children.length>1&&W.lastElementChild===n)W.firstElementChild.remove()},1000)}}
@@ -389,13 +417,13 @@ function theme(){
   document.querySelector('meta[name=theme-color]').content=b[1];
   $('tech').innerHTML=''+(t.custom?`<button class="del" type="button" id="cDel">Delete this pattern</button>`:'')+(undo?`<button class="del" type="button" id="cUndo">Pattern deleted. Undo</button>`:'');
 }
-$('chips').addEventListener('click',e=>{if(e.target.id==='cMake')openEdit();const w=e.target.closest('.why');if(w){const c=w.closest('.card');const o=c.classList.toggle('open');w.setAttribute('aria-expanded',o);w.textContent=o?'Hide the science':'Why this works'}});
+$('chips').addEventListener('click',e=>{if(e.target.id==='cMake')openEdit();if(e.target.id==='hFind'){finder=true;begin();if(!running&&!document.querySelector('.sheet.on'))finder=false;return}const w=e.target.closest('.why');if(w){const c=w.closest('.card');const o=c.classList.toggle('open');w.setAttribute('aria-expanded',o);w.textContent=o?'Hide the science':'Why this works'}});
 /* swipe on the circle too */
 let sx=0,sy=0,swiped=false;
 $('stage').addEventListener('touchstart',e=>{const p=e.touches[0];sx=p.clientX;sy=p.clientY;swiped=false},{passive:true});
 $('stage').addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(!running&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;step(dx<0?1:-1)}},{passive:true});
 $('stage').addEventListener('click',e=>{if(swiped){swiped=false;e.stopImmediatePropagation();e.preventDefault()}},true);
-document.addEventListener('keydown',e=>{const sh=document.querySelector('.sheet.on');if(sh&&e.key==='Escape'){const b=sh.querySelector('#mBack:not([hidden]),#mSkip,#sBack:not([hidden]),#sOk');b&&b.click();return}if(sh||running||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+document.addEventListener('keydown',e=>{const sh=document.querySelector('.sheet.on');if(sh&&e.key==='Escape'){const b=sh.querySelector('#mBack:not([hidden]),#mSkip,#pSkip,#sBack:not([hidden]),#sOk');b&&b.click();return}if(sh||running||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 $('tech').addEventListener('click',e=>{
   if(e.target.id==='cDel'){const i=st.custom.findIndex(c=>c.id===st.t);undo={c:st.custom[i],i};st.custom.splice(i,1);st.t='calm';save();syncCustom();drawChips();clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;drawChips()},6000)}
   else if(e.target.id==='cUndo'&&undo){st.custom.splice(undo.i,0,undo.c);st.t=undo.c.id;undo=null;save();syncCustom();drawChips()}});
@@ -604,13 +632,15 @@ function scaleFor(k,p,prev){
   if(k==='hold')return prev;
   return LO;
 }
+let finder=false;
+function finderTech(){const pat=[];PACES.forEach(b=>{const p=hrvPat(b);for(let k=0;k<Math.round(2*b);k++)pat.push(...p)});return{id:'hrv',name:'HRV pace finder',tech:'Pace finder',pat}}
 function start(){
   audioUp();master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(.9,ac.currentTime);setAmb();
-  lastTech=cur();winding=false;$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';
+  lastTech=finder?finderTech():cur();winding=false;$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';
   loadVox();
   wake();
-  const t=cur();cycle=t.pat.reduce((a,p)=>a+p[1],0);paused=false;$('pause').textContent='Pause';
-  cycles=Math.max(1,Math.round(lenFor(t)*60/cycle));windOn=!!st.wind||t.id==='sleep';total=cycles*cycle;
+  const t=lastTech;cycle=t.pat.reduce((a,p)=>a+p[1],0);paused=false;$('pause').textContent='Pause';
+  cycles=finder?1:Math.max(1,Math.round(lenFor(t)*60/cycle));windOn=!finder&&(!!st.wind||t.id==='sleep');total=cycles*cycle;
   running=true;startAt=performance.now();$('result').hidden=true;lastPhase=-1;breaths=0;document.body.classList.add('run');read.classList.remove('dim');
   t0=performance.now()+LEAD*1000;leadN=-1;word.textContent='Settle in';count.textContent='';
   raf=requestAnimationFrame(tick);
@@ -636,13 +666,14 @@ function stop(done){
   try{lock&&lock.release()}catch(e){}lock=null;try{$('keep').pause()}catch(e){}
   document.body.classList.remove('run');$('arc').style.strokeDasharray='0 100';orb.style.transform=`scale(${LO})`;read.classList.add('dim');
   if(wound&&done){$('dim').style.opacity=.94;$('dim').classList.add('on');$('dimTxt').textContent='Tap to wake';word.textContent='Start';count.textContent='';showResult(`<b>Well done.</b> ${breaths} breaths in ${dur}`);return}
-  if(st.pend)setTimeout(()=>openMood('after'),done?900:300);
+  const wasF=finder;finder=false;
+  if(wasF&&done)setTimeout(openPace,900);else if(st.pend)setTimeout(()=>openMood('after'),done?900:300);
   $('dim').style.opacity=0;$('dim').classList.remove('on');
   word.textContent='Start';count.textContent='';
   if(done){chime(293.66,.045);setTimeout(()=>chime(440,.035),700);say('done')}
   showResult(done?`<b>Well done.</b> ${breaths} breaths in ${dur}`:counted?`<b>Ended early.</b> ${breaths} breaths in ${dur}, counted`:`<b>Too short to count.</b> Sessions count after 20 seconds`);
 }
-const LEAD=6;let leadN=-1,windOn=false;
+const LEAD=6;let leadN=-1,windOn=false,finderSeg=0;
 function tick(now){
   if(!running||paused)return;
   const el=(now-t0)/1000;
@@ -668,15 +699,20 @@ function tick(now){
   count.textContent=t.lab&&k!=='rest'?`${Math.floor(i/2)+1} of 30`:Math.ceil(d-(c-acc));
   if(ac){const f=200+(s-LO)/(TOP-LO)*900;noiseF.frequency.setTargetAtTime(f,ac.currentTime,.15);padF.frequency.setTargetAtTime(300+(s-LO)*900,ac.currentTime,.2)}
   const left=Math.ceil(total-el),m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
-  $('status').textContent=`${m}:${sec} left`;
+  $('status').textContent=(finder?`Pace ${PACES[Math.min(4,Math.floor(el/120))]} a minute · `:'')+`${m}:${sec} left`;
+  if(finder){const sg=Math.min(4,Math.floor(el/120));if(sg!==finderSeg){finderSeg=sg;if(sg)$('sr').textContent=`Now ${PACES[sg]} breaths a minute`}}
   $('prog').style.width=(el/total*100)+'%';$('arc').style.strokeDasharray=`${(el/total*100).toFixed(2)} 100`;
   raf=requestAnimationFrame(tick);
 }
-const go=()=>{if(st.mood)openMood('before');else{moodBefore=null;start()}};
+const go=()=>{if(st.mood&&!finder)openMood('before');else{moodBefore=null;finderSeg=0;start()}};
+function openPace(){document.documentElement.classList.add('lock');$('pList').innerHTML=PACES.map(b=>`<button type="button" data-v="${b}" aria-pressed="${b===(st.hrv||6)}">${b}</button>`).join('');$('pace').classList.add('on');setTimeout(()=>{const b=$('pList').querySelector('button');b&&b.focus({preventScroll:true})},50)}
+function closePace(){$('pace').classList.remove('on');document.documentElement.classList.remove('lock')}
+$('pList').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.hrv=+b.dataset.v;save();closePace();drawChips();showResult(`<b>Saved.</b> HRV now paces ${st.hrv} breaths a minute`)};
+$('pSkip').onclick=()=>{closePace()};
 let safeNext=null;
 function openSafe(next){safeNext=next;$('sBack').hidden=!next;$('sOk').textContent=next?'Got it, start':'Close';$('safe').classList.add('on');setTimeout(()=>$('sOk').focus({preventScroll:true}),50)}
 $('sOk').onclick=()=>{$('safe').classList.remove('on');if(safeNext){st.ack=1;if(cur().id==='energy')st.ackE=1;save();const n=safeNext;safeNext=null;n()}};
-$('sBack').onclick=()=>{$('safe').classList.remove('on');safeNext=null};
+$('sBack').onclick=()=>{$('safe').classList.remove('on');safeNext=null;finder=false};
 $('safeOpen').onclick=()=>openSafe(null);
 $('gear').onclick=()=>{const d=$('opts');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
 const begin=()=>{if(running)return;if(!st.ack||(cur().id==='energy'&&!st.ackE))openSafe(go);else go()};
