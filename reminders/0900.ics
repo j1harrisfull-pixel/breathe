@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Breathe//Daily reminder//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:breathe-daily-0900@breathe
+DTSTAMP:20261213T100000Z
+DTSTART:20261214T090000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:Breathe
+DESCRIPTION:Five minutes of breathing. Open the app: https://j1harrisfull-pixel.github.io/breathe/
+URL:https://j1harrisfull-pixel.github.io/breathe/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Time to breathe
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

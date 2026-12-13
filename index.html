@@ -135,6 +135,14 @@ html.lock,html.lock body{overflow:hidden}
 .save{background:var(--orb);color:#0b2630}.cancel{background:rgba(255,255,255,.08);color:var(--ink)}
 .del{margin-top:8px;background:none;border:1px solid var(--line);color:var(--soft);border-radius:12px;min-height:40px;padding:0 14px;font:600 14px Manrope,sans-serif;cursor:pointer}
 .works{margin-top:22px}
+.safe{margin:6px 0 14px;padding-left:20px;display:grid;gap:8px;color:var(--ink);font-size:15px}
+.mk{min-height:44px;padding:0 18px;border-radius:14px;border:0;background:var(--orb);color:#0b2630;font:700 15px Manrope,sans-serif;cursor:pointer}
+.mk.wide{width:100%;margin-top:0;min-height:50px;font-size:16px}
+.remind{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.remind p{margin:4px 0 10px;color:var(--soft);font-size:14px}
+.rrow{display:flex;gap:8px;align-items:center}
+.rrow select{flex:1;min-height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:700 16px Manrope,sans-serif;padding:0 12px}
+.rrow .mk{margin-top:0;display:grid;place-items:center;text-decoration:none}
 .streak{font-size:14px;font-weight:700;color:var(--acc);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
 .chips{align-items:flex-start}
 .card .pat{font:700 15px Manrope,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
@@ -221,6 +229,8 @@ body:not(.run) .show-run{display:none}
     <button type="button" id="tVib" aria-pressed="false"><span>Vibrate<small id="vibHint">A pulse at each change</small></span><i></i></button>
   </div>
   <p class="note" id="note">On iPhone the browser cannot vibrate, so follow the circle, chimes and voice. Sound plays as media, so it works with the ringer on silent; use the side volume buttons.</p>
+  <div class="remind"><b>Daily reminder</b><p>The studies that found benefits used daily practice for about a month. Pick a time and add a daily alarm to your Calendar.</p><div class="rrow"><select id="rTime" aria-label="Reminder time"><option value="0500">05:00</option><option value="0530">05:30</option><option value="0600">06:00</option><option value="0630">06:30</option><option value="0700">07:00</option><option value="0730" selected>07:30</option><option value="0800">08:00</option><option value="0830">08:30</option><option value="0900">09:00</option><option value="0930">09:30</option><option value="1000">10:00</option><option value="1030">10:30</option><option value="1100">11:00</option><option value="1130">11:30</option><option value="1200">12:00</option><option value="1230">12:30</option><option value="1300">13:00</option><option value="1330">13:30</option><option value="1400">14:00</option><option value="1430">14:30</option><option value="1500">15:00</option><option value="1530">15:30</option><option value="1600">16:00</option><option value="1630">16:30</option><option value="1700">17:00</option><option value="1730">17:30</option><option value="1800">18:00</option><option value="1830">18:30</option><option value="1900">19:00</option><option value="1930">19:30</option><option value="2000">20:00</option><option value="2030">20:30</option><option value="2100">21:00</option><option value="2130">21:30</option><option value="2200">22:00</option><option value="2230">22:30</option><option value="2300">23:00</option><option value="2330">23:30</option></select><a class="mk" id="rAdd" href="reminders/0730.ics" target="_blank" rel="noopener">Add to Calendar</a></div></div>
+  <button class="ghost" id="safeOpen" type="button">Safety notes</button>
   </details>
   <section class="prog"><h2>Your progress</h2>
 <section class="stats" aria-label="Your progress">
@@ -240,6 +250,17 @@ body:not(.run) .show-run{display:none}
 </section>
 </main>
 <div id="dim" aria-hidden="true"><span id="dimTxt"></span></div>
+<div class="sheet" id="safe" role="dialog" aria-modal="true" aria-labelledby="sT"><div>
+  <h2 id="sT">Before you start</h2>
+  <ul class="safe">
+    <li>Breathe gently. Slow does not mean big.</li>
+    <li>Stop and breathe normally if you feel dizzy, tingly, faint, short of breath or more anxious.</li>
+    <li>Sit or lie down. Never practise in or near water, or while driving.</li>
+    <li>If you are pregnant, or have a heart, lung or mental health condition, check with your doctor first.</li>
+  </ul>
+  <button class="mk wide" id="sOk" type="button">Got it</button>
+  <button class="ghost" id="sBack" type="button">Back</button>
+</div></div>
 <div class="sheet" id="mood" role="dialog" aria-modal="true" aria-labelledby="mT"><div>
   <h2 id="mT">How do you feel right now?</h2>
   <p id="mP">A quick check so you can see what helps.</p>
@@ -592,7 +613,15 @@ function tick(now){
   $('prog').style.width=(el/total*100)+'%';$('arc').style.strokeDasharray=`${(el/total*100).toFixed(2)} 100`;
   raf=requestAnimationFrame(tick);
 }
-const begin=()=>{if(running)return;if(st.mood)openMood('before');else{moodBefore=null;start()}};
+const go=()=>{if(st.mood)openMood('before');else{moodBefore=null;start()}};
+let safeNext=null;
+function openSafe(next){safeNext=next;$('sBack').hidden=!next;$('sOk').textContent=next?'Got it, start':'Close';$('safe').classList.add('on')}
+$('sOk').onclick=()=>{$('safe').classList.remove('on');if(safeNext){st.ack=1;if(cur().id==='energy')st.ackE=1;save();const n=safeNext;safeNext=null;n()}};
+$('sBack').onclick=()=>{$('safe').classList.remove('on');safeNext=null};
+$('safeOpen').onclick=()=>openSafe(null);
+const begin=()=>{if(running)return;if(!st.ack||(cur().id==='energy'&&!st.ackE))openSafe(go);else go()};
+$('rTime').value=st.rem||'0730';$('rAdd').href='reminders/'+$('rTime').value+'.ics';
+$('rTime').onchange=e=>{st.rem=e.target.value;save();$('rAdd').href='reminders/'+st.rem+'.ics'};
 $('dim').onclick=()=>{$('dim').style.opacity=0;$('dim').classList.remove('on');$('dimTxt').textContent='';if(st.pend)setTimeout(()=>openMood('after'),400)};
 $('pause').onclick=()=>paused?resume():pause();
 $('stop').onclick=()=>stop(false);
