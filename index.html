@@ -32,8 +32,10 @@ html{background:var(--deep);transition:--orb .9s ease,--acc .9s ease}
 .bgl{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;pointer-events:none;height:100lvh}
 .bgl.on{opacity:1}
 body{margin:0;background:none;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+main{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:max(28px,calc(env(safe-area-inset-top) + 18px)) 18px max(20px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hr{display:flex;align-items:center;gap:8px}
+.gear{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 h1{font-size:34px;line-height:1.05;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em}
 .sub{color:var(--soft);font-size:14px}
 .chips{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -18px 0;padding:0 18px;scroll-padding:0 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
@@ -215,7 +217,7 @@ body:not(.run) .show-run{display:none}
 <body>
 <div id="bgA" aria-hidden="true"></div>
 <main>
-<header class="hide-run"><h1>Breathe</h1><span class="streak" id="streakChip" hidden></span></header>
+<header class="hide-run"><h1>Breathe</h1><span class="hr"><span class="streak" id="streakChip" hidden></span><button class="gear" id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></span></header>
 <nav class="chips hide-run" id="chips" aria-label="Techniques, swipe to change"></nav>
 <div class="dots hide-run" id="dots"></div>
 <div class="lens hide-run" id="lens" role="group" aria-label="Session length"></div>
@@ -247,7 +249,7 @@ body:not(.run) .show-run{display:none}
 
 <section class="hide-run">
   <select id="len" hidden aria-hidden="true"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select>
-  <details class="opts"><summary>Sound and options</summary>
+  <details class="opts" id="opts"><summary>Settings</summary>
   <div class="set">
     <label class="f">Background
       <select id="amb"><option value="ocean">Ocean swell</option><option value="drone">Warm drone</option><option value="both">Ocean and drone</option><option value="none">Silence</option></select>
@@ -676,6 +678,7 @@ function openSafe(next){safeNext=next;$('sBack').hidden=!next;$('sOk').textConte
 $('sOk').onclick=()=>{$('safe').classList.remove('on');if(safeNext){st.ack=1;if(cur().id==='energy')st.ackE=1;save();const n=safeNext;safeNext=null;n()}};
 $('sBack').onclick=()=>{$('safe').classList.remove('on');safeNext=null};
 $('safeOpen').onclick=()=>openSafe(null);
+$('gear').onclick=()=>{const d=$('opts');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
 const begin=()=>{if(running)return;if(!st.ack||(cur().id==='energy'&&!st.ackE))openSafe(go);else go()};
 $('rTime').value=st.rem||'0730';$('rAdd').href='reminders/'+$('rTime').value+'.ics';
 $('rTime').onchange=e=>{st.rem=e.target.value;save();$('rAdd').href='reminders/'+st.rem+'.ics'};
