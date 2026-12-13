@@ -189,7 +189,7 @@ body:not(.run) .ring{width:min(74vw,280px)}
 .lens{display:flex;gap:6px;justify-content:center;margin-top:10px}
 .lens button{flex:1 1 0;min-height:40px;padding:0 4px;white-space:nowrap;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer}
 .lens button[aria-pressed=true]{background:var(--orb);border-color:var(--orb);color:#0b2630}
-.lens .st{flex:0 0 44px;font-size:20px}.lens .ok{flex:0 0 auto;padding:0 16px;background:var(--orb);border-color:var(--orb);color:#0b2630}
+.lens button[data-c]{flex:1.7 1 0}.lens .st{flex:0 0 44px;font-size:20px}.lens .ok{flex:0 0 auto;padding:0 16px;background:var(--orb);border-color:var(--orb);color:#0b2630}
 .lens .cl{display:flex;align-items:center;gap:6px;font:700 14px Manrope,sans-serif;color:var(--soft)}
 .lens .cl input::-webkit-inner-spin-button,.lens .cl input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .lens .cl input{-moz-appearance:textfield;appearance:textfield;width:64px;min-height:40px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:700 17px Manrope,sans-serif;text-align:center}
@@ -204,6 +204,11 @@ body:not(.run) .ring{width:min(74vw,280px)}
 .opts summary::after{content:'+';font-size:22px;color:var(--soft)}
 .opts[open] summary::after{content:'\2212'}
 .opts[open]{padding-bottom:14px}
+.sheet.setsheet{touch-action:auto;place-items:end center;padding:0}
+.setsheet>div{width:min(100%,480px);max-height:min(88vh,780px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;border-bottom:0;padding:6px 18px max(20px,env(safe-area-inset-bottom));animation:up .25s ease-out}
+.shead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:12px 0 10px;background:var(--glow)}
+.shead h2{margin:0;font-size:22px}
+.shead .done{min-height:40px;padding:0 16px;border-radius:14px;border:0;background:var(--orb);color:#0b2630;font:700 15px Manrope,sans-serif;cursor:pointer}
 .prog{margin-top:22px}
 .prog h2{font-size:20px;margin:0 0 6px}
 .works h2{font-size:20px;margin:0 0 4px}
@@ -255,7 +260,8 @@ body:not(.run) .show-run{display:none}
 
 <section class="hide-run">
   <select id="len" hidden aria-hidden="true"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select>
-  <details class="opts" id="opts"><summary>Settings</summary>
+  <div class="sheet setsheet" id="opts" role="dialog" aria-modal="true" aria-labelledby="oT"><div>
+  <div class="shead"><h2 id="oT">Settings</h2><button class="done" id="oClose" type="button">Done</button></div>
   <div class="set">
     <label class="f">Background
       <select id="amb"><option value="ocean">Ocean swell</option><option value="drone">Warm drone</option><option value="both">Ocean and drone</option><option value="none">Silence</option></select>
@@ -273,7 +279,7 @@ body:not(.run) .show-run{display:none}
   <p class="note" id="note">On iPhone the browser cannot vibrate, so follow the circle, chimes and voice. Sound plays as media, so it works with the ringer on silent; use the side volume buttons.</p>
   <div class="remind"><b>Daily reminder</b><p>The studies that found benefits used daily practice for about a month. Pick a time and add a daily alarm to your Calendar.</p><div class="rrow"><select id="rTime" aria-label="Reminder time"><option value="0500">05:00</option><option value="0530">05:30</option><option value="0600">06:00</option><option value="0630">06:30</option><option value="0700">07:00</option><option value="0730" selected>07:30</option><option value="0800">08:00</option><option value="0830">08:30</option><option value="0900">09:00</option><option value="0930">09:30</option><option value="1000">10:00</option><option value="1030">10:30</option><option value="1100">11:00</option><option value="1130">11:30</option><option value="1200">12:00</option><option value="1230">12:30</option><option value="1300">13:00</option><option value="1330">13:30</option><option value="1400">14:00</option><option value="1430">14:30</option><option value="1500">15:00</option><option value="1530">15:30</option><option value="1600">16:00</option><option value="1630">16:30</option><option value="1700">17:00</option><option value="1730">17:30</option><option value="1800">18:00</option><option value="1830">18:30</option><option value="1900">19:00</option><option value="1930">19:30</option><option value="2000">20:00</option><option value="2030">20:30</option><option value="2100">21:00</option><option value="2130">21:30</option><option value="2200">22:00</option><option value="2230">22:30</option><option value="2300">23:00</option><option value="2330">23:30</option></select><a class="mk" id="rAdd" href="reminders/0730.ics" target="_blank" rel="noopener">Add to Calendar</a></div></div>
   <button class="ghost" id="safeOpen" type="button">Safety notes</button>
-  </details>
+  </div></div>
   <section class="prog"><h2>Your progress</h2>
 <section class="stats" aria-label="Your progress">
   <div><b id="sStreak">0</b><span id="sStreakL">day streak</span></div>
@@ -423,7 +429,7 @@ let sx=0,sy=0,swiped=false;
 $('stage').addEventListener('touchstart',e=>{const p=e.touches[0];sx=p.clientX;sy=p.clientY;swiped=false},{passive:true});
 $('stage').addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(!running&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;step(dx<0?1:-1)}},{passive:true});
 $('stage').addEventListener('click',e=>{if(swiped){swiped=false;e.stopImmediatePropagation();e.preventDefault()}},true);
-document.addEventListener('keydown',e=>{const sh=document.querySelector('.sheet.on');if(sh&&e.key==='Escape'){const b=sh.querySelector('#mBack:not([hidden]),#mSkip,#pSkip,#sBack:not([hidden]),#sOk');b&&b.click();return}if(sh||running||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+document.addEventListener('keydown',e=>{const sh=document.querySelector('.sheet.on');if(sh&&e.key==='Escape'){const b=[...document.querySelectorAll('.sheet.on')].pop().querySelector('#mBack:not([hidden]),#mSkip,#pSkip,#sBack:not([hidden]),#sOk,#oClose');b&&b.click();return}if(sh||running||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 $('tech').addEventListener('click',e=>{
   if(e.target.id==='cDel'){const i=st.custom.findIndex(c=>c.id===st.t);undo={c:st.custom[i],i};st.custom.splice(i,1);st.t='calm';save();syncCustom();drawChips();clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;drawChips()},6000)}
   else if(e.target.id==='cUndo'&&undo){st.custom.splice(undo.i,0,undo.c);st.t=undo.c.id;undo=null;save();syncCustom();drawChips()}});
@@ -717,7 +723,9 @@ function openSafe(next){safeNext=next;$('sBack').hidden=!next;$('sOk').textConte
 $('sOk').onclick=()=>{$('safe').classList.remove('on');if(safeNext){st.ack=1;if(cur().id==='energy')st.ackE=1;save();const n=safeNext;safeNext=null;n()}};
 $('sBack').onclick=()=>{$('safe').classList.remove('on');safeNext=null;finder=false};
 $('safeOpen').onclick=()=>openSafe(null);
-$('gear').onclick=()=>{const d=$('opts');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
+const closeSet=()=>{$('opts').classList.remove('on');document.documentElement.classList.remove('lock');$('gear').focus({preventScroll:true})};
+$('gear').onclick=()=>{$('opts').classList.add('on');document.documentElement.classList.add('lock');$('opts').firstElementChild.scrollTop=0;setTimeout(()=>$('oClose').focus({preventScroll:true}),50)};
+$('oClose').onclick=closeSet;$('opts').onclick=e=>{if(e.target===$('opts'))closeSet()};
 const begin=()=>{if(running)return;if(!st.ack||(cur().id==='energy'&&!st.ackE))openSafe(go);else go()};
 $('rTime').value=st.rem||'0730';$('rAdd').href='reminders/'+$('rTime').value+'.ics';
 $('rTime').onchange=e=>{st.rem=e.target.value;save();$('rAdd').href='reminders/'+st.rem+'.ics'};
