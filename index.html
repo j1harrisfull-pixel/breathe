@@ -354,7 +354,7 @@ const PACES=[6.5,6,5.5,5,4.5];
 function hrvPat(b){const h=Math.round(300/b)/10;return[['in',h],['out',h]]}
 const WORD={in:'In',top:'In again',hold:'Hold',rest:'Hold',out:'Out'};
 const $=id=>document.getElementById(id);
-let st={t:'calm',len:'5',amb:'ocean',tone:true,vox:'f',vib:false,mood:true,wind:false,custom:[]};
+let st={t:'calm',len:'5',amb:'drone',tone:true,vox:'f',vib:false,mood:true,wind:false,custom:[]};
 try{Object.assign(st,JSON.parse(localStorage.getItem('breathe')||'{}'))}catch(e){}
 if(!Array.isArray(st.custom))st.custom=[];
 st.custom=st.custom.filter(c=>c&&typeof c==='object'&&c.id&&Array.isArray(c.pat)&&c.pat.length&&c.pat.every(x=>Array.isArray(x)&&+x[1]>0));
@@ -490,17 +490,18 @@ function initAudio(){
   noiseF=ac.createBiquadFilter();noiseF.type='lowpass';noiseF.frequency.value=320;
   noiseG=ac.createGain();noiseG.gain.value=0;
   src.connect(noiseF).connect(noiseG).connect(master);src.start();
-  padF=ac.createBiquadFilter();padF.type='lowpass';padF.frequency.value=420;padF.Q.value=.5;
-  padG=ac.createGain();padG.gain.value=0;padF.connect(padG);send(padG,.8,.35);
+  padF=ac.createBiquadFilter();padF.type='lowpass';padF.frequency.value=160;padF.Q.value=.3;
+  padG=ac.createGain();padG.gain.value=0;padF.connect(padG);send(padG,.85,.3);
   /* key of D: matches the voices (male about D2, female about F3 to A3) */
-  [[73.42,0,.34],[73.42,5,.22],[110,-3,.22],[146.83,3,.16],[220,0,.07]].forEach(([f,d,a])=>{
-    const o=ac.createOscillator();o.type='sine';o.frequency.value=f;o.detune.value=d;
+  /* "Low and warm" (James's pick, 13 Dec): sub octave, slow beating, opens and closes with the breath */
+  [[36.71,0,.45,'sine'],[73.42,0,.4,'sine'],[73.42,7,.25,'sine'],[110,-2,.18,'sine'],[174.61,0,.03,'sine'],[73.42,-6,.12,'triangle']].forEach(([f,d,a,ty])=>{
+    const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=d;
     const g=ac.createGain();g.gain.value=a;o.connect(g).connect(padF);o.start();nodes.push(o)});
 }
 function setAmb(){
   if(!ac)return;const t=ac.currentTime,a=st.amb;
   noiseG.gain.setTargetAtTime(a==='ocean'||a==='both'?.22:0,t,.6);
-  padG.gain.setTargetAtTime(a==='drone'||a==='both'?.16:0,t,.6);
+  padG.gain.setTargetAtTime(a==='drone'||a==='both'?.18:0,t,.6);
 }
 function fadeOut(){if(!ac)return;const t=ac.currentTime;noiseG.gain.setTargetAtTime(0,t,.8);padG.gain.setTargetAtTime(0,t,.8)}
 function chime(f,vol=.035){
@@ -697,7 +698,7 @@ function tick(now){
     if(st.vib&&canVib){try{navigator.vibrate(k==='in'||k==='top'?[60,80,60]:k==='out'?[200]:[30])}catch(e){}}
   }
   count.textContent=t.lab&&k!=='rest'?`${Math.floor(i/2)+1} of 30`:Math.ceil(d-(c-acc));
-  if(ac){const f=200+(s-LO)/(TOP-LO)*900;noiseF.frequency.setTargetAtTime(f,ac.currentTime,.15);padF.frequency.setTargetAtTime(300+(s-LO)*900,ac.currentTime,.2)}
+  if(ac){const f=200+(s-LO)/(TOP-LO)*900;noiseF.frequency.setTargetAtTime(f,ac.currentTime,.15);const x=Math.max(0,Math.min(1,(s-LO)/(HI-LO)));padF.frequency.setTargetAtTime(160+260*x,ac.currentTime,.2);if(st.amb==='drone'||st.amb==='both')padG.gain.setTargetAtTime(.16+.14*x,ac.currentTime,.2)}
   const left=Math.ceil(total-el),m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
   $('status').textContent=(finder?`Pace ${PACES[Math.min(4,Math.floor(el/120))]} a minute · `:'')+`${m}:${sec} left`;
   if(finder){const sg=Math.min(4,Math.floor(el/120));if(sg!==finderSeg){finderSeg=sg;if(sg)$('sr').textContent=`Now ${PACES[sg]} breaths a minute`}}
