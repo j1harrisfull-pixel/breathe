@@ -37,6 +37,7 @@ p{margin:0 0 12px;color:var(--soft);font-size:15px}
   <button class="opt" data-v="tone" aria-pressed="true"><b>1. Rising and falling tone</b><span>A soft hum glides up as you breathe in and down as you breathe out.</span></button>
   <button class="opt" data-v="air" aria-pressed="false"><b>2. Breath of air</b><span>A soft whoosh that rises and falls with you. No musical note.</span></button>
   <button class="opt" data-v="bell" aria-pressed="false"><b>3. Two soft bells</b><span>A gentle note as you start to breathe in, a lower one as you start to breathe out. No ring after.</span></button>
+  <button class="opt" data-v="bowls" aria-pressed="false"><b>4. Real singing bowls</b><span>Recorded bowls: a lighter one as you breathe in, a deeper one as you breathe out. Tuned to D.</span></button>
   <button class="opt" data-v="old" aria-pressed="false"><b>Current chime</b><span>What the app plays now, for comparison.</span></button>
   <button class="opt" data-v="none" aria-pressed="false"><b>No sound</b></button>
 </div>
@@ -51,7 +52,11 @@ p{margin:0 0 12px;color:var(--soft);font-size:15px}
 <div class="row" id="who" style="margin-top:8px"><button data-v="f" aria-pressed="true">Imogen</button><button data-v="m" aria-pressed="false">Alistair</button></div>
 
 <div class="lbl">Drone underneath</div>
-<div class="row" id="drn"><button data-v="1" aria-pressed="true">On</button><button data-v="" aria-pressed="false">Off</button></div>
+<div class="opts" id="drn">
+  <button class="opt" data-v="synth" aria-pressed="true"><b>Current drone</b><span>Low and warm, made by the app.</span></button>
+  <button class="opt" data-v="real" aria-pressed="false"><b>Real instruments</b><span>A recorded cello and harmonium holding a low D, swelling with your breath.</span></button>
+  <button class="opt" data-v="" aria-pressed="false"><b>No drone</b></button>
+</div>
 
 <div class="stage"><div class="orb" id="orb"><i id="word"></i></div></div>
 <button class="go" id="go">Play</button>
@@ -61,7 +66,7 @@ p{margin:0 0 12px;color:var(--soft);font-size:15px}
 const $=id=>document.getElementById(id);
 const IN=5.5,OUT=5.5,CYC=IN+OUT;
 const D3=146.83,A3=220,D4=293.66,A4=440;
-let snd='tone',vmode='first3',who='f',drone=true;
+let snd='tone',vmode='first3',who='f',drone='synth',real={},rG,rF,rSrc;
 let ac,master,verb,dryBus,playing=false,t0=0,next=0,n=0,timer=0,raf=0,bufs={},padM,padG,padF,noise,srcs=[],last={};
 const VAR={in:['in','in2','in3','in4'],out:['out','out2','out3','out4']};
 function send(node,dry,wet){const d=ac.createGain();d.gain.value=dry;node.connect(d).connect(master);if(wet){const w=ac.createGain();w.gain.value=wet;node.connect(w).connect(verb)}}
@@ -81,6 +86,8 @@ function init(){
   /* noise for the air sound */
   const nb=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),nd=nb.getChannelData(0);let l=0;for(let i=0;i<nd.length;i++){const w=Math.random()*2-1;l=(l+.06*w)/1.06;nd[i]=l*2.5}
   noise=nb;
+  ['drone_d.wav','bowl_a.mp3','bowl_d.mp3'].forEach(n=>fetch('sounds/'+n).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{real[n]=b;if(n==='drone_d.wav'&&playing)realOn()}).catch(()=>{}));
+  rF=ac.createBiquadFilter();rF.type='lowpass';rF.frequency.value=700;rF.Q.value=.3;rG=ac.createGain();rG.gain.value=0;rF.connect(rG);send(rG,.85,.12);
   ['f','m'].forEach(v=>['in','in2','in3','in4','out','out2','out3','out4'].forEach(k=>fetch(`voice/${v}_${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{bufs[v+'_'+k]=b}).catch(()=>{})));
 }
 const keep=x=>{srcs.push(x);return x};
@@ -102,6 +109,8 @@ function air(t,dir,d){
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+d*.4);g.gain.setValueAtTime(.32,t+d*.6);g.gain.linearRampToValueAtTime(0,t+d+.1);
   s.start(t);s.stop(t+d+.3);
 }
+function realOn(){if(rSrc||!real['drone_d.wav'])return;rSrc=ac.createBufferSource();rSrc.buffer=real['drone_d.wav'];rSrc.loop=true;rSrc.connect(rF);rSrc.start()}
+function bowl(t,dir){const b=real[dir>0?'bowl_a.mp3':'bowl_d.mp3'];if(!b)return;const s=keep(ac.createBufferSource());s.buffer=b;const g=ac.createGain();g.gain.value=dir>0?.32:.42;s.connect(g);send(g,.9,.05);s.start(t)}
 /* 3 two soft bells: slow attack, short decay, almost dry */
 function bell(t,dir){
   const fr=dir>0?A4:D4,g=ac.createGain();send(g,.85,.06);
@@ -125,25 +134,28 @@ function breath(t){
   if(snd==='air'){air(t,1,IN);air(t+IN,-1,OUT)}
   if(snd==='bell'){bell(t,1);bell(t+IN,-1)}
   if(snd==='old'){oldChime(t,1);oldChime(t+IN,-1)}
+  if(snd==='bowls'){bowl(t,1);bowl(t+IN,-1)}
   voice('in',t,first);voice('out',t+IN,first);
   /* drone swell, as in the app */
   const N=40,up=new Float32Array(N),dn=new Float32Array(N),fu=new Float32Array(N),fd=new Float32Array(N);
   for(let i=0;i<N;i++){const x=.5-.5*Math.cos(Math.PI*i/(N-1));up[i]=.14+.42*x;dn[i]=.56-.42*x;fu[i]=200+600*x;fd[i]=800-600*x}
+  const ru=new Float32Array(N),rd=new Float32Array(N),ru2=new Float32Array(N),rd2=new Float32Array(N);for(let i=0;i<N;i++){const x=.5-.5*Math.cos(Math.PI*i/(N-1));ru[i]=.35+.4*x;rd[i]=.75-.4*x;ru2[i]=500+1300*x;rd2[i]=1800-1300*x}
+  try{rG.gain.setValueCurveAtTime(drone==='real'?ru:new Float32Array(N),t,IN-.01);rG.gain.setValueCurveAtTime(drone==='real'?rd:new Float32Array(N),t+IN,OUT-.01);rF.frequency.setValueCurveAtTime(ru2,t,IN-.01);rF.frequency.setValueCurveAtTime(rd2,t+IN,OUT-.01)}catch(e){}
   try{padM.gain.setValueCurveAtTime(up,t,IN-.01);padM.gain.setValueCurveAtTime(dn,t+IN,OUT-.01);padF.frequency.setValueCurveAtTime(fu,t,IN-.01);padF.frequency.setValueCurveAtTime(fd,t+IN,OUT-.01)}catch(e){}
   n++;
 }
 function pump(){while(next<ac.currentTime+1.2){breath(next);next+=CYC}}
 function draw(){if(!playing)return;const el=(ac.currentTime-t0)%CYC,i=el<IN,x=i?el/IN:(el-IN)/OUT,e=.5-.5*Math.cos(Math.PI*x);
   $('orb').style.transform=`scale(${i?.45+.5*e:.95-.5*e})`;$('word').textContent=ac.currentTime<t0?'':i?'In':'Out';raf=requestAnimationFrame(draw)}
-function play(){init();ac.resume();playing=true;n=0;last={};$('go').textContent='Stop';padG.gain.setTargetAtTime(drone?1:0,ac.currentTime,.4);
+function play(){init();ac.resume();playing=true;n=0;last={};$('go').textContent='Stop';padG.gain.setTargetAtTime(drone==='synth'?1:0,ac.currentTime,.4);realOn();
   t0=next=ac.currentTime+.5;pump();clearInterval(timer);timer=setInterval(pump,200);cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
 function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];
-  if(ac){const t=ac.currentTime;padG.gain.cancelScheduledValues(t);padG.gain.setTargetAtTime(0,t,.3);[padM.gain,padF.frequency].forEach(p=>{const v=p.value;p.cancelScheduledValues(0);p.setValueAtTime(v,t)})}
+  if(ac){const t=ac.currentTime;padG.gain.cancelScheduledValues(t);padG.gain.setTargetAtTime(0,t,.3);[padM.gain,padF.frequency,rG.gain,rF.frequency].forEach(p=>{const v=p.value;p.cancelScheduledValues(0);p.setValueAtTime(v,t)});rG.gain.setTargetAtTime(0,t+.01,.3)}
   $('go').textContent='Play';$('orb').style.transform='scale(.45)';$('word').textContent=''}
 $('go').onclick=()=>playing?stop():play();
 function group(id,fn){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)}}
 group('snd',v=>snd=v);group('vmode',v=>{vmode=v;n=playing?0:n});group('who',v=>who=v);
-group('drn',v=>{drone=!!v;if(ac&&playing)padG.gain.setTargetAtTime(drone?1:0,ac.currentTime,.4)});
+group('drn',v=>{drone=v;if(ac&&playing)padG.gain.setTargetAtTime(drone==='synth'?1:0,ac.currentTime,.4)});
 }
 </script>
 </body>
